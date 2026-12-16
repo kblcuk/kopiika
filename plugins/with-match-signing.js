@@ -11,10 +11,15 @@ const {
 
 function setBuildSettings(buildSettings, { profileName, appleTeamId }) {
 	buildSettings.CODE_SIGN_STYLE = 'Manual';
+	buildSettings.CODE_SIGN_IDENTITY = '"Apple Development"';
 	buildSettings.DEVELOPMENT_TEAM = appleTeamId;
 	buildSettings.PROVISIONING_PROFILE_SPECIFIER = `"${profileName}"`;
 }
 
+// Signs every configuration for development, Release included, so that
+// `expo run:ios --device --configuration Release` can install on a phone.
+// Store builds don't depend on this: the fastlane `build` lane sets the App Store
+// profile and identity itself, after prebuild.
 function withMatchSigning(config, props) {
 	return withXcodeProject(config, (config) => {
 		const project = config.modResults;
@@ -27,19 +32,10 @@ function withMatchSigning(config, props) {
 			project,
 			nativeTarget.buildConfigurationList
 		)) {
-			if (buildConfig.name === 'Debug') {
-				setBuildSettings(buildConfig.buildSettings, {
-					profileName: props.developmentProfileName,
-					appleTeamId: props.appleTeamId,
-				});
-			}
-
-			if (buildConfig.name === 'Release') {
-				setBuildSettings(buildConfig.buildSettings, {
-					profileName: props.distributionProfileName,
-					appleTeamId: props.appleTeamId,
-				});
-			}
+			setBuildSettings(buildConfig.buildSettings, {
+				profileName: props.profileName,
+				appleTeamId: props.appleTeamId,
+			});
 		}
 
 		for (const [, item] of Object.entries(getProjectSection(project)).filter(isNotComment)) {
