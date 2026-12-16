@@ -18,8 +18,9 @@ function setBuildSettings(buildSettings, { profileName, appleTeamId }) {
 
 // Signs every configuration for development, Release included, so that
 // `expo run:ios --device --configuration Release` can install on a phone.
-// Store builds don't depend on this: the fastlane `build` lane sets the App Store
-// profile and identity itself, after prebuild.
+// Store builds archive with this too: fastlane's `gym` re-signs them with the App
+// Store profile on export. `ios.appleTeamId` alone isn't enough, since automatic
+// signing only finds profiles that Xcode manages, not the ones from match.
 function withMatchSigning(config, props) {
 	return withXcodeProject(config, (config) => {
 		const project = config.modResults;

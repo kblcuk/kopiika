@@ -127,7 +127,7 @@ TESTFLIGHT_EXTERNAL_GROUPS="External Testers" mise run ios:promote:external
 Notes:
 
 - `mise run ios:setup` installs both `match development` and `match appstore` assets so local device builds and release builds use the same signing source of truth.
-- `expo prebuild` signs every configuration for development. The `build` lane switches the generated `ios/` project to App Store signing and leaves it that way, so after `mise run ios:beta` run `bun run expo prebuild --platform ios --no-clean --no-install` before installing on a phone with `bun run ios --device`.
+- `ios/` is always signed for development. `gym` applies App Store signing only when it exports the `.ipa`, so you can run `bun run ios --device` right after `mise run ios:beta`. Store builds therefore need both match assets installed.
 - Promotion uses the uploaded TestFlight build for the current app version by default.
 - Set `TESTFLIGHT_APP_VERSION` and/or `TESTFLIGHT_BUILD_NUMBER` if you need to promote a specific build.
 - External distribution waits for App Store Connect processing and submits the build for beta review.

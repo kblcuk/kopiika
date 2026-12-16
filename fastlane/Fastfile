@@ -115,10 +115,10 @@ def sync_ios_native_versions!
   UI.message("Synced iOS native version to #{app_version} (#{ios_build_number})")
 end
 
-# Since SDK 58 prebuild recreates the native folder by default. Combined with
-# --no-install that would leave ios/ without Pods and the workspace gym builds.
+# Recreates the native folder from app.json and installs Pods, so a release never
+# depends on what an earlier build left behind.
 def expo_prebuild(platform)
-  sh("cd #{repo_root.shellescape} && CI=1 bun run expo prebuild --platform #{platform} --no-clean --no-install")
+  sh("cd #{repo_root.shellescape} && CI=1 bun run expo prebuild --platform #{platform}")
 end
 
 def required_value!(value, message)
@@ -635,14 +635,9 @@ platform :ios do
 
     match_with_timeout(type: match_type, readonly: true, api_key: ensure_asc_api_key!)
 
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: 'ios/kopiika.xcodeproj',
-      team_id: 'N84BXWAR5B',
-      profile_name: ENV["sigh_com.kblcuk.kopiika_#{match_type}_profile-name"],
-      code_sign_identity: match_type == 'appstore' ? 'iPhone Distribution' : 'iPhone Developer'
-    )
-
+    # The archive keeps the development signing from prebuild. gym re-signs it on
+    # export with the profile match just installed, so ios/ is never switched to
+    # App Store signing.
     gym(
       workspace: 'ios/kopiika.xcworkspace',
       scheme: 'kopiika',
