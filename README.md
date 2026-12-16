@@ -209,8 +209,8 @@ Full release guide: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Tech Stack
 
-- [Expo](https://expo.dev/) (SDK 55) + [Expo Router](https://docs.expo.dev/router/introduction/) — framework and file-based navigation
-- [React Native](https://reactnative.dev/) 0.83 — cross-platform UI
+- [Expo](https://expo.dev/) (SDK 58) + [Expo Router](https://docs.expo.dev/router/introduction/) — framework and file-based navigation
+- [React Native](https://reactnative.dev/) 0.88 — cross-platform UI
 - [SQLite](https://www.sqlite.org/) via [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) + [Drizzle ORM](https://orm.drizzle.team/) — local persistence
 - [Zustand](https://zustand.docs.pmnd.rs/) — state management
 - [NativeWind](https://www.nativewind.dev/) + [Tailwind CSS](https://tailwindcss.com/) — styling

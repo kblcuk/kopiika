@@ -57,7 +57,7 @@ jest.mock('expo-file-system', () => {
 		async text() {
 			return '{}';
 		}
-		write() {}
+		writeSync() {}
 	}
 
 	return { File: MockFile, Paths: { document: '/tmp' } };

@@ -13,7 +13,7 @@ void mock.module('expo-file-system', () => {
 		async text() {
 			return JSON.stringify(store);
 		}
-		write(content: string) {
+		writeSync(content: string) {
 			const parsed = JSON.parse(content) as Record<string, unknown>;
 			Object.keys(store).forEach((k) => delete store[k]);
 			Object.assign(store, parsed);

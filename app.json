@@ -34,6 +34,7 @@
 		"plugins": [
 			"expo-router",
 			"@config-plugins/detox",
+			"./plugins/with-android-proguard",
 			[
 				"./plugins/with-match-signing",
 				{
@@ -62,7 +63,8 @@
 			"expo-sqlite",
 			"expo-notifications",
 			"expo-background-task",
-			"expo-task-manager"
+			"expo-task-manager",
+			"expo-status-bar"
 		],
 		"experiments": {
 			"typedRoutes": true,

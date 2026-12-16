@@ -34,7 +34,7 @@ async function read(): Promise<AppPrefs> {
 // Fix together: introduce an in-memory source-of-truth + serialized write-through
 // (or a single write queue) and wrap every setter consistently.
 function write(prefs: AppPrefs): void {
-	prefsFile.write(JSON.stringify(prefs));
+	prefsFile.writeSync(JSON.stringify(prefs));
 }
 
 export async function getLastSeenVersion(): Promise<string | null> {

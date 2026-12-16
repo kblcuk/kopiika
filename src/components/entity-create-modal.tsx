@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getCurrencyDecimalPlaces } from '@/src/utils/currency-precision';
-import { Alert, View, TextInput, Pressable, Platform, Switch } from 'react-native';
+import {
+	Alert,
+	View,
+	TextInput,
+	Pressable,
+	Platform,
+	Switch,
+	type TextInputInstance,
+} from 'react-native';
 import { Text } from './text';
 import {
 	KeyboardAwareScrollView,
@@ -54,7 +62,7 @@ export function EntityCreateModal({
 	const [selectedColor, setSelectedColor] = useState<EntityColorKey | null>(null);
 	const [plannedAmount, setPlannedAmount] = useState('');
 	const [isInvestment, setIsInvestment] = useState(false);
-	const nameInputRef = useRef<TextInput>(null);
+	const nameInputRef = useRef<TextInputInstance>(null);
 	const createPressInFlightRef = useRef(false);
 
 	const { entities, addEntity, setPlan, currentPeriod, appCurrency } = useStore(

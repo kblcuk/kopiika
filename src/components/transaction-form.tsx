@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
-import { View, TextInput, Pressable, Platform, Alert } from 'react-native';
+import { View, TextInput, Pressable, Platform, Alert, type TextInputInstance } from 'react-native';
 import { Text } from './text';
 import {
 	KeyboardAwareScrollView,
@@ -165,7 +165,7 @@ export function TransactionForm({
 	// (integer minor units, KII-120)
 	const [totalFundedMinor, setTotalFundedMinor] = useState(0);
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const inputRef = useRef<TextInput>(null);
+	const inputRef = useRef<TextInputInstance>(null);
 	const fundingRef = useRef<SavingsFundingHandle>(null);
 	const [isRepeat, setIsRepeat] = useState(false);
 	const [repeatFrequency, setRepeatFrequency] = useState<RecurrenceFrequency>('monthly');

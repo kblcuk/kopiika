@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View, type ViewInstance } from 'react-native';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -19,8 +19,8 @@ export default function TabLayout() {
 	const router = useRouter();
 	const unconfirmedCount = useUnconfirmedCount();
 	const gate = useOnboardingGate();
-	const plusRef = useRef<View>(null);
-	const rootRef = useRef<View>(null);
+	const plusRef = useRef<ViewInstance>(null);
+	const rootRef = useRef<ViewInstance>(null);
 	const pendingKind = useRef<QuickAddKind | null>(null);
 	const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [menuVisible, setMenuVisible] = useState(false);

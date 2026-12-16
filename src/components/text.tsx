@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Text as RNText, Platform, type TextProps } from 'react-native';
+import { Text as RNText, Platform, type TextInstance, type TextProps } from 'react-native';
 import { cssInterop } from 'nativewind';
 
 /**
@@ -15,7 +15,7 @@ import { cssInterop } from 'nativewind';
  * This wrapper prepends the fix so it's always present but still
  * overridable by the caller's styles.
  */
-const AppText = forwardRef<RNText, TextProps>((props, ref) => (
+const AppText = forwardRef<TextInstance, TextProps>((props, ref) => (
 	<RNText
 		{...props}
 		ref={ref}

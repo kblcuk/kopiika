@@ -66,7 +66,7 @@ void mock.module('expo-file-system', () => {
 			return fileContents.get(this.path) ?? '{}';
 		}
 
-		write(content: string) {
+		writeSync(content: string) {
 			fileContents.set(this.path, content);
 		}
 	}
@@ -95,5 +95,5 @@ void mock.module('expo-file-system', () => {
 if (typeof globalThis.requestAnimationFrame === 'undefined') {
 	globalThis.requestAnimationFrame = (cb: FrameRequestCallback) =>
 		setTimeout(cb, 0) as unknown as number;
-	globalThis.cancelAnimationFrame = (id: number) => clearTimeout(id);
+	globalThis.cancelAnimationFrame = (id) => clearTimeout(id ?? undefined);
 }

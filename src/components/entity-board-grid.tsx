@@ -1,5 +1,5 @@
 import { useCallback, useRef, useEffect, useMemo, useId } from 'react';
-import { View } from 'react-native';
+import { View, type ViewInstance } from 'react-native';
 import { Text } from './text';
 import Sortable from 'react-native-sortables';
 import type { TouchData } from 'react-native-gesture-handler';
@@ -190,7 +190,7 @@ export function EntityBoardGrid({
 
 	const entityIdsKey = useMemo(() => sortedEntities.map((e) => e.id).join(','), [sortedEntities]);
 
-	const gridRef = useRef<View>(null);
+	const gridRef = useRef<ViewInstance>(null);
 	const measurementVersion = useRef(0);
 	const invalidateMeasurements = useCallback(() => {
 		measurementVersion.current++;
@@ -266,7 +266,7 @@ export function EntityBoardGrid({
 		}
 	}, [dropZonesDisabled, registerGridDropZones]);
 
-	const sectionViewRef = useRef<View>(null);
+	const sectionViewRef = useRef<ViewInstance>(null);
 
 	const measureSectionBounds = useCallback(() => {
 		if (sectionIndex == null || !onSectionBounds) return;

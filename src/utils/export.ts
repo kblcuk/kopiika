@@ -164,9 +164,9 @@ export async function exportAllData(
 	const plansFile = new File(dir.uri, `plans-${timestamp}.csv`);
 	const transactionsFile = new File(dir.uri, `transactions-${timestamp}.csv`);
 
-	entitiesFile.write(entitiesToCsv(entities));
-	plansFile.write(plansToCsv(plans));
-	transactionsFile.write(transactionsToCsv(transactions));
+	entitiesFile.writeSync(entitiesToCsv(entities));
+	plansFile.writeSync(plansToCsv(plans));
+	transactionsFile.writeSync(transactionsToCsv(transactions));
 
 	// Share all files (will share them one at a time on iOS)
 	if (await Sharing.isAvailableAsync()) {
@@ -180,7 +180,7 @@ export async function exportAllData(
 		});
 
 		const combinedFile = new File(dir.uri, `kopiika-export-${timestamp}.csv`);
-		combinedFile.write(combined);
+		combinedFile.writeSync(combined);
 		await Sharing.shareAsync(combinedFile.uri, {
 			mimeType: 'text/csv',
 			dialogTitle: 'Export Kopiika Data',

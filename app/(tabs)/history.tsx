@@ -689,7 +689,7 @@ export default function HistoryScreen() {
 							/>
 						</>
 					}
-					ListFooterComponent={sections.length > 0 ? renderSnapshotList : null}
+					ListFooterComponent={sections.length > 0 ? renderSnapshotList : undefined}
 					ListEmptyComponent={
 						<View className="flex-1 px-5 py-16">
 							{!isInvestmentSelected ? (

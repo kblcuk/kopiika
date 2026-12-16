@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions, type ViewInstance } from 'react-native';
 import Animated, {
 	useSharedValue,
 	useAnimatedStyle,
@@ -55,7 +55,7 @@ export function PracticeBoard({
 	const { width, fontScale } = useWindowDimensions();
 	const inline = width < 360 || fontScale > 1.25;
 	const reducedMotion = useReducedMotion();
-	const surfaceRef = useRef<View>(null);
+	const surfaceRef = useRef<ViewInstance>(null);
 	const rowOffsets = useRef<Partial<Record<EntityType, number>>>({});
 	const [guidanceHeight, setGuidanceHeight] = useState(0);
 	const [cue, setCue] = useState<{

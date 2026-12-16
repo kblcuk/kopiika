@@ -81,9 +81,8 @@ test('a late native measurement cannot restore targets after disabling a grid', 
 		dropZones: registry,
 		hoveredId: { value: '' } as import('react-native-reanimated').SharedValue<string>,
 	};
-	jest.spyOn(View.prototype, 'measureInWindow').mockImplementation(
-		(callback: (x: number, y: number, w: number, h: number) => void) =>
-			measurements.push(callback)
+	jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((...args: unknown[]) =>
+		measurements.push(args[0] as (typeof measurements)[number])
 	);
 	const ui = render(<EntityBoardGrid {...props} />);
 	expect(measurements.length).toBeGreaterThan(0);

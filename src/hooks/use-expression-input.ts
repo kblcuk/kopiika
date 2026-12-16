@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo, useCallback, useLayoutEffect } from 'react';
-import { TextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 
 import { evaluateExpression } from '@/src/utils/evaluate-expression';
 import { normalizeNumericInput, sanitizeExpressionInput } from '@/src/utils/amount-input';
@@ -19,7 +19,7 @@ export function useExpressionInput(
 	onChange: (v: string) => void,
 	opts: { maxDecimalPlaces: number }
 ) {
-	const inputRef = useRef<TextInput>(null);
+	const inputRef = useRef<TextInputInstance>(null);
 	// Native change and Save can share a render batch. Resolve the latest event value,
 	// while layout effects also pick up programmatic fills/resets before the next interaction.
 	const latestInput = useRef(value);
