@@ -233,9 +233,14 @@ describe('Transactions — quick add', () => {
 	it('date presets: tapping Yesterday moves the date and Today restores it', async () => {
 		await openQuickAdd();
 
-		// No entity picking and no typing: the form fits one screen while the
-		// amount is untouched, so the chips are reachable without a scroll and
-		// without the keyboard covering anything.
+		// The amount field opens focused, and on a small iPhone the keyboard then
+		// covers the date. Scrolling the form brings the date and chips into view.
+		if (device.getPlatform() === 'ios') {
+			await waitFor(element(by.id(TestIDs.transaction.amountInput)))
+				.toBeVisible()
+				.withTimeout(5000);
+			await element(by.id(TestIDs.transaction.formScroll)).scrollTo('bottom');
+		}
 		await waitFor(element(by.id(TestIDs.transaction.dateField)))
 			.toBeVisible()
 			.withTimeout(5000);

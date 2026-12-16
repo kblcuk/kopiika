@@ -292,7 +292,12 @@ describe('History', () => {
 	// KII-154: long-press replaces what a tap used to do. Pass an explicit
 	// duration rather than relying on Detox's default — the gesture arms at
 	// ~600ms (450ms after the drag lifts the bubble at 150ms).
-	it('long-pressing a bubble opens History filtered to that entity', async () => {
+	//
+	// Android only. Detox's iOS touches block the main queue, and since RNGH 3 the
+	// tap's 500 ms timeout runs on that queue, so every Detox long press ends as a
+	// tap. Real touches time out normally: check this one by hand on iOS.
+	const itAndroidOnly = device.getPlatform() === 'android' ? it : it.skip;
+	itAndroidOnly('long-pressing a bubble opens History filtered to that entity', async () => {
 		await element(by.id(TestIDs.entityBubble('Groceries'))).longPress(900);
 
 		await waitFor(element(by.id(TestIDs.historyScreen)))

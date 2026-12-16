@@ -148,6 +148,9 @@ describe('Board — edit mode', () => {
 		await waitFor(element(by.id(TestIDs.entityDetail.nameInput)))
 			.not.toExist()
 			.withTimeout(5000);
+		// On iOS the sheet's content unmounts before its window has gone, and that
+		// window still swallows touches.
+		await new Promise((resolve) => setTimeout(resolve, 1000));
 
 		// ── Edit mode off: the same tap records again ──
 		await element(by.id(TestIDs.boardEditToggle)).tap();
