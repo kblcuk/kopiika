@@ -9,6 +9,7 @@ import {
 	expectNoTransactionModal,
 	getAmount,
 	launchAppFast,
+	tapUntilGone,
 } from '../support/helpers';
 
 // Detox iOS doesn't synthesize a true held-finger drag — `longPressAndDrag`
@@ -142,7 +143,7 @@ describe('Transactions — drag and drop', () => {
 
 		// Make sure the seeded accounts have rendered before the sanity
 		// check below. Acct08 is the last seeded account; if it's in the
-		// view hierarchy, all earlier ones (including the Acct03 drop
+		// view hierarchy, all earlier ones (including the Acct04 drop
 		// target) are too. Without this, `.not.toBeVisible()` passes
 		// vacuously while bubbles are still hydrating and the drag then
 		// races a half-mounted row.
@@ -158,34 +159,41 @@ describe('Transactions — drag and drop', () => {
 		// On Android a drag near the top edge opens the notification shade.
 		await element(by.id(TestIDs.homeScrollView)).scroll(150, 'down');
 
-		// Drag the category onto the rightmost visible account
-		// (Acct03 — column 3, at x≈316-412 dp; Acct04 starts past
-		// Pixel_9a's 411 dp viewport and is unreachable). Touch lands
-		// at targetX=0.99 so it falls inside the 60 dp right-edge
-		// auto-scroll zone. `holdDuration=4000` gives auto-scroll
-		// plenty of time to chew through the row's overflow.
+		// Drag the category onto Acct04, which is cut off by the right
+		// edge: columns are 88 dp apart, so it spans x≈364-448 dp on a
+		// 411 dp wide screen. targetX=0.4 puts the finger at x≈397 dp,
+		// well inside the 60 dp auto-scroll zone. Scroll speed grows with
+		// depth into the zone, so a finger just past its start (Acct03's
+		// right edge, x≈359 dp) crawls and never reaches Acct08 in time.
 		await element(by.id(TestIDs.entityBubble('Groceries'))).longPressAndDrag(
 			600,
 			0.5,
 			0.5,
-			element(by.id(TestIDs.entityBubble('Acct03'))),
-			0.99,
+			element(by.id(TestIDs.entityBubble('Acct04'))),
+			0.4,
 			0.5,
 			'slow',
 			4000
 		);
 
 		// Drop may have landed on a real account — close any refund picker.
+		let pickerOpened = false;
 		try {
 			await waitFor(element(by.id(TestIDs.refundPicker.modal)))
 				.toBeVisible()
 				.withTimeout(1500);
-			await element(by.id(TestIDs.refundPicker.close)).tap();
-			await waitFor(element(by.id(TestIDs.refundPicker.modal)))
-				.not.toBeVisible()
-				.withTimeout(3000);
+			pickerOpened = true;
 		} catch {
 			// No modal — fine.
+		}
+		// Retried because a tap issued while the sheet is still sliding in is
+		// dropped. Outside the try so that a picker that won't close fails here
+		// instead of hiding the board from the assertion below.
+		if (pickerOpened) {
+			await tapUntilGone(
+				by.id(TestIDs.refundPicker.close),
+				by.id(TestIDs.refundPicker.modal)
+			);
 		}
 
 		// Acct08 should be on screen now: the Accounts row auto-scrolled

@@ -1,4 +1,5 @@
 import { device, waitFor, element, by } from 'detox';
+import { openDeepLink } from '../support/deep-link';
 import { TestIDs } from '../support/test-ids';
 import { dismissWhatsNewIfPresent, skipOnboarding } from '../support/helpers';
 
@@ -32,7 +33,7 @@ describe('Launch', () => {
 		// current version and returns). To trigger it we set lastSeen to an old
 		// version via the E2E deep-link route, then relaunch — the app will see
 		// lastSeen !== currentVersion and show the modal.
-		await device.openURL({ url: 'kopiika://e2e/set-last-seen?version=0.0.0' });
+		await openDeepLink('kopiika://e2e/set-last-seen?version=0.0.0');
 		await waitFor(element(by.id(TestIDs.homeScreen)))
 			.toBeVisible()
 			.withTimeout(5000);

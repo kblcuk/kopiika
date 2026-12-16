@@ -42,6 +42,16 @@ describe('Board — category grid row growth', () => {
 				{ type: 'category', name: 'RowOne', icon: 'shopping-cart' },
 			],
 		});
+		// Wait for the seed to finish before killing the app. seedFixture's `Main
+		// Card` anchor already matches the old board behind the fixture screen, so
+		// it can return mid-clear and the relaunch then keeps half the presets.
+		// toExist, not toBeVisible: the grid may be blanked here, see below.
+		await waitFor(element(by.id(TestIDs.entityBubble('Groceries'))))
+			.not.toExist()
+			.withTimeout(10000);
+		await waitFor(element(by.id(TestIDs.entityBubble('RowOne'))))
+			.toExist()
+			.withTimeout(10000);
 		// Relaunch before acting. clearEntities removes the preset categories one
 		// at a time, which walks `rows` 3 -> 2 -> 1 and already trips the bug, so
 		// without a fresh mount the section arrives damaged and the test fails at

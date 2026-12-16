@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { device, element, by, waitFor } from 'detox';
 import { expect as jestExpect } from '@jest/globals';
 import { seedFixture } from '../support/fixture';
+import { openDeepLink } from '../support/deep-link';
 import { TestIDs } from '../support/test-ids';
 import {
 	tapUntilVisible,
@@ -43,6 +44,11 @@ async function saveExample(amount: string, reservation = false) {
 	await new Promise((resolve) => setTimeout(resolve, 400));
 	await element(by.id(input)).replaceText(amount);
 	await new Promise((resolve) => setTimeout(resolve, 250));
+	// Reserve sits at the end of the form, not in the header like Save. On a
+	// small iPhone the keyboard toolbar covers it until the form is scrolled.
+	if (reservation && device.getPlatform() === 'ios') {
+		await element(by.id(input)).swipe('up', 'slow', 0.25);
+	}
 	await tapUntilVisible(
 		by.id(reservation ? TestIDs.reservation.submitButton : TestIDs.transaction.saveButton),
 		by.id(TestIDs.onboarding.practiceNext)
@@ -233,7 +239,7 @@ describe('Onboarding — first launch and practice', () => {
 			// Enter after font configuration settles, with no sheet left over from another test.
 			await device.launchApp({ newInstance: true });
 			await device.disableSynchronization();
-			await device.openURL({ url: 'kopiika://onboarding/practice?origin=settings' });
+			await openDeepLink('kopiika://onboarding/practice?origin=settings');
 			await waitFor(element(by.id(TestIDs.onboarding.practiceScreen)))
 				.toBeVisible()
 				.withTimeout(10000);

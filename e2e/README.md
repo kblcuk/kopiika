@@ -141,7 +141,7 @@ mise run e2e:ios -- e2e/tests/dnd.test.ts          # build + run a single file
 mise run e2e:ios -- -t "auto-scrolls"              # build + run by test name
 ```
 
-Devices: iOS uses **iPhone 17 Pro Max** simulator; Android uses **Pixel_9a** AVD.
+Devices: iOS uses **iPhone 16e** simulator; Android uses **Pixel_9a** AVD.
 
 ## Stack & Entry Points
 

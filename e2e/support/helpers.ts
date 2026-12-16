@@ -1,4 +1,5 @@
 import { device, waitFor, element, by } from 'detox';
+import { openDeepLink } from './deep-link';
 import { TestIDs } from './test-ids';
 import type { QuickAddKind } from '@/src/utils/quick-add-kinds';
 
@@ -14,7 +15,7 @@ function roundMoney(value: number): number {
 // `device.launchApp({ delete: true })` in any suite that doesn't seed via
 // `seedFixture` (which already sets the flag).
 export async function skipOnboarding() {
-	await device.openURL({ url: 'kopiika://e2e/skip-onboarding' });
+	await openDeepLink('kopiika://e2e/skip-onboarding');
 	await waitFor(element(by.id(TestIDs.homeScreen)))
 		.toBeVisible()
 		.withTimeout(15000);

@@ -1,4 +1,5 @@
-import { device, waitFor, element, by } from 'detox';
+import { waitFor, element, by } from 'detox';
+import { openDeepLink } from './deep-link';
 import { TestIDs } from './test-ids';
 
 export type TxFixture = {
@@ -62,7 +63,7 @@ export type FixturePayload = {
 export async function seedFixture(input: TxFixture[] | FixturePayload) {
 	const payload: FixturePayload = Array.isArray(input) ? { transactions: input } : input;
 	const encoded = Buffer.from(JSON.stringify(payload)).toString('base64');
-	await device.openURL({ url: `kopiika://e2e/fixture?data=${encoded}` });
+	await openDeepLink(`kopiika://e2e/fixture?data=${encoded}`);
 	await waitFor(element(by.id(TestIDs.homeScreen)))
 		.toBeVisible()
 		.withTimeout(15000);
