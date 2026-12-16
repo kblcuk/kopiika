@@ -115,8 +115,10 @@ def sync_ios_native_versions!
   UI.message("Synced iOS native version to #{app_version} (#{ios_build_number})")
 end
 
+# Since SDK 58 prebuild recreates the native folder by default. Combined with
+# --no-install that would leave ios/ without Pods and the workspace gym builds.
 def expo_prebuild(platform)
-  sh("cd #{repo_root.shellescape} && CI=1 bun run expo prebuild --platform #{platform} --no-install")
+  sh("cd #{repo_root.shellescape} && CI=1 bun run expo prebuild --platform #{platform} --no-clean --no-install")
 end
 
 def required_value!(value, message)
