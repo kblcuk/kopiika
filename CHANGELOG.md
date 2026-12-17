@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.3.40](/codeberg.org/kblcuk/kopiika/compare/v0.3.39...v0.3.40) (2026-12-17)
+
+### Bug Fixes
+
+* **history:** Refresh snapshot date boundary each render ([f117454](/codeberg.org/kblcuk/kopiika/commit/f117454a77755692a232d4eb23d865d5990843e9))
+* **ios:** Sign local Release builds for development ([b65b9ab](/codeberg.org/kblcuk/kopiika/commit/b65b9ab2b4fdb66a8a0006cca43526fe41c49e95))
+* **release:** Apply App Store signing only on export ([4f41f4e](/codeberg.org/kblcuk/kopiika/commit/4f41f4ebb1beaecb4da07908b3090cb49034077f))
+* **release:** Keep native folders when fastlane runs prebuild ([5c607be](/codeberg.org/kblcuk/kopiika/commit/5c607be8b5c3c6e20b8a465ef460d2846a1c1748))
+* **store:** Keep store and reminders in step when recurrence delete fails ([1d1b6cc](/codeberg.org/kblcuk/kopiika/commit/1d1b6cc591ca686ef560e1c4868b7ce970877f46))
+
 ## [0.3.39](/codeberg.org/kblcuk/kopiika/compare/v0.3.38...v0.3.39) (2026-10-17)
 
 ### Bug Fixes
