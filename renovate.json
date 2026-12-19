@@ -36,6 +36,21 @@
 			"dependencyDashboardApproval": true
 		},
 		{
+			"description": "NativeWind pins the Tailwind major it compiles with, so they only move together. Placed after the react-native rule so react-native-css (NativeWind 5's runtime) lands here, not there.",
+			"matchPackageNames": [
+				"nativewind",
+				"react-native-css",
+				"tailwindcss",
+				"@tailwindcss/*"
+			],
+			"groupName": "nativewind"
+		},
+		{
+			"description": "NativeWind 4 requires Tailwind 3 internals (tailwindcss/lib/*, tailwindcss/loadConfig) that Tailwind 4 no longer ships. Lift this cap in the NativeWind 5 migration, once NativeWind 5 is out of release candidate.",
+			"matchPackageNames": ["tailwindcss"],
+			"allowedVersions": "<4"
+		},
+		{
 			"matchPackageNames": ["drizzle-*"],
 			"groupName": "drizzle"
 		},
