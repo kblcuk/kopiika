@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.3.41](/codeberg.org/kblcuk/kopiika/compare/v0.3.40...v0.3.41) (2026-12-19)
+
+### Bug Fixes
+
+* **reservations:** Read the current reservation from the DB in the form ([4f33e65](/codeberg.org/kblcuk/kopiika/commit/4f33e65ad66a5524df328e900b67a96c0de06a70))
+* **sync:** Read transactions from the DB inside applyOperation ([cb4f186](/codeberg.org/kblcuk/kopiika/commit/cb4f186a7370ed4c668b35c756defb2bef9e025f))
+
 ## [0.3.40](/codeberg.org/kblcuk/kopiika/compare/v0.3.39...v0.3.40) (2026-12-17)
 
 ### Bug Fixes
