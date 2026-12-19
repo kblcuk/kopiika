@@ -60,6 +60,9 @@ bunx commit-and-tag-version "$@"
 push_command="git push --follow-tags $REMOTE $branch"
 
 if ((dry_run == 1)); then
+	# --dry-run skips lifecycle hooks, so the release notes draft runs here instead.
+	printf '\n  dry run — release notes draft:\n\n'
+	bun scripts/release-notes.ts --print
 	printf '\n  dry run — would prompt to run: %s\n' "$push_command"
 	exit 0
 fi

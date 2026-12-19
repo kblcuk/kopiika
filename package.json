@@ -30,7 +30,8 @@
 	},
 	"commit-and-tag-version": {
 		"scripts": {
-			"postbump": "mise run release:sync-build-numbers && bun run release:check"
+			"postbump": "mise run release:sync-build-numbers && bun run release:check",
+			"postchangelog": "bun scripts/release-notes.ts"
 		},
 		"bumpFiles": [
 			{

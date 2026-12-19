@@ -315,7 +315,14 @@ After that, plain `mise run ...` commands will load the secrets automatically.
 
 ## Release Notes
 
-`CHANGELOG.md` is the single source of truth for release notes. It is generated from conventional commits by `commit-and-tag-version` during `mise run release:tag`.
+`CHANGELOG.md` is the single source of truth for release notes. `mise run release:tag` writes them in two steps:
+
+1. `commit-and-tag-version` writes the new version's section from conventional commits.
+2. Its `postchangelog` hook, `scripts/release-notes.ts`, sends the commit messages since the last tag, with `scripts/release-notes-prompt.md`, to an LLM. The LLM rewrites the section in user-facing terms (`### New`, `### Improved`, `### Fixed`) and sums up invisible changes in one `### Under the hood` line. The draft opens in `$VISUAL` / `$EDITOR`. Save it to use it, or empty the file to keep the commit-based notes. The release commit and tag come after.
+
+If the LLM command fails or prints something other than `###` sections and `*` bullets, the commit-based notes stay. Without a terminal the draft is used unreviewed. `mise run release:tag -- --dry-run` prints the draft without writing anything.
+
+The default command is `claude -p` with Sonnet and no tools. Set `KOPIIKA_NOTES_CMD` to use another model: any shell command that reads the prompt on stdin and prints Markdown on stdout, such as `ollama run qwen3:14b`.
 
 Release notes flow to three places automatically:
 
