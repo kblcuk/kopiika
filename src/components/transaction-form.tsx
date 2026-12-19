@@ -6,22 +6,19 @@ import {
 	KeyboardController,
 	KeyboardExtender,
 } from 'react-native-keyboard-controller';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { TransactionEntryFields } from './transaction-entry-fields';
 import { RepeatSection } from './transaction-repeat-section';
+import { TransactionEntityBubble } from './transaction-entity-bubble';
+import { TransactionDateField } from './transaction-date-field';
 import { SplitSection } from './transaction-split-section';
 import { useSplitState } from '@/src/hooks/use-split-state';
+import { useTransactionDelete } from '@/src/hooks/use-transaction-delete';
 import { useRepeatState } from '@/src/hooks/use-repeat-state';
 import { PageSheetModal } from './page-sheet-modal';
-import { ArrowRight, Calendar, Pencil, Plus, CircleCheck } from 'lucide-react-native';
+import { ArrowRight, CircleCheck } from 'lucide-react-native';
 
 import type { Entity, EntityWithBalance, Transaction } from '@/src/types';
-import {
-	formatAmount,
-	formatAmountForInput,
-	parseAmountToMinor,
-	formatFullDate,
-} from '@/src/utils/format';
+import { formatAmount, formatAmountForInput, parseAmountToMinor } from '@/src/utils/format';
 import type { useStore } from '@/src/store';
 import { sharedTextInputProps, styles, textInputClassNames } from '../styles/text-input';
 import {
@@ -30,16 +27,12 @@ import {
 	TransactionValidationError,
 } from '@/src/utils/transaction-validation';
 import { buildSubmitPlan } from '@/src/utils/transaction-submit-plan';
-import { DateQuickPresets, type DatePreset } from './date-quick-presets';
-import { shiftCivilDate } from '@/src/utils/date-shift';
 import { BALANCE_ADJUSTMENT_ENTITY_ID } from '@/src/constants/system-entities';
 import { EntitySelectionSheet } from './entity-selection-sheet';
 import { SavingsFundingForm, type SavingsFundingHandle } from './savings-funding-form';
 import { OperatorToolbar } from './operator-toolbar';
-import { getIcon } from '@/src/constants/icon-registry';
-import { getEntityColors } from '@/src/utils/entity-colors';
 import { colors } from '@/src/theme/colors';
-import { getEntityDisplayName, isEntityActive } from '@/src/utils/entity-display';
+import { isEntityActive } from '@/src/utils/entity-display';
 import { useExpressionInput } from '@/src/hooks/use-expression-input';
 
 import { getCurrencyDecimalPlaces } from '@/src/utils/currency-precision';
@@ -48,14 +41,7 @@ import {
 	seedQuickAddSelection,
 	type QuickAddKind,
 } from '@/src/utils/quick-add-kinds';
-import {
-	showSeriesDeleteConfirm,
-	showSeriesScopeAlert,
-	type SeriesScope,
-} from './series-action-sheet';
-
-const isEntityWithBalance: (e: Entity | EntityWithBalance | null) => e is EntityWithBalance = (e) =>
-	e !== null && 'actual' in e;
+import { type SeriesScope } from './series-action-sheet';
 
 type PersonalState = ReturnType<typeof useStore.getState>;
 type TransactionFormBindings = Pick<
@@ -136,10 +122,7 @@ export function TransactionForm({
 		createTransactionBatch,
 		updateTransaction,
 		updateTransactionWithScope,
-		deleteTransaction,
-		deleteTransactionWithScope,
 		materializeOccurrence,
-		excludeOccurrence,
 		replaceTransactionWithSplit,
 		addRecurringTransaction,
 		appCurrency,
@@ -350,38 +333,6 @@ export function TransactionForm({
 		}
 	};
 
-	const handleDateChange = (_event: DateTimePickerEvent, date?: Date) => {
-		if (Platform.OS === 'android') setShowDatePicker(false);
-		if (date) setSelectedDate(date);
-	};
-
-	// Preset dates carry `selectedDate`'s time-of-day onto the target civil day
-	// rather than starting from a bare `new Date()`. The create path normalizes
-	// time-of-day anyway (`normalizeCreateTimestamp`), but the edit path saves
-	// `selectedDate.getTime()` raw — without this, tapping "Yesterday" on an
-	// existing transaction would silently move its clock time too.
-	//
-	// Deliberately NOT memoized: it reads the clock. Memoizing on `selectedDate`
-	// would let a modal left open across midnight keep highlighting "Today" on
-	// what is now yesterday. Building two objects per render is cheaper than
-	// that staleness.
-	const datePresets = ((): DatePreset[] => {
-		const now = new Date();
-		const today = new Date(
-			now.getFullYear(),
-			now.getMonth(),
-			now.getDate(),
-			selectedDate.getHours(),
-			selectedDate.getMinutes(),
-			selectedDate.getSeconds(),
-			selectedDate.getMilliseconds()
-		);
-		return [
-			{ key: 'today', label: 'Today', date: today },
-			{ key: 'yesterday', label: 'Yesterday', date: shiftCivilDate(today, { days: -1 }) },
-		];
-	})();
-
 	// ── Split mode handlers ───────────────────────────────────────────────────
 
 	const handleEnterSplitMode = () =>
@@ -398,70 +349,7 @@ export function TransactionForm({
 
 	// ── Delete ────────────────────────────────────────────────────────────────
 
-	const handleDelete = useCallback(() => {
-		if (!existingTransaction) return;
-		// Close immediately so the user sees the row disappear; surface any
-		// background failure via Alert. Caller does `onClose()` synchronously,
-		// then `void runDelete(...)` to dispatch the async deletion.
-		const runDelete = async (deleter: () => Promise<unknown>) => {
-			try {
-				await deleter();
-			} catch (error) {
-				console.error('Failed to delete transaction:', error);
-				Alert.alert(
-					'Delete failed',
-					'Could not delete this transaction. Please try again.'
-				);
-			}
-		};
-		if (existingTransaction.series_id) {
-			const deleteWithScope = (scope: SeriesScope) => {
-				void KeyboardController.dismiss();
-				onClose();
-				void runDelete(async () => {
-					// Single-scope delete of a virtual occurrence is just an exclusion —
-					// no row exists, so skip the materialize-then-delete round-trip.
-					if (existingTransaction.isVirtual && scope === 'single') {
-						return excludeOccurrence(existingTransaction);
-					}
-					// Future-scope still needs a real row for the id-based scoped delete.
-					if (existingTransaction.isVirtual)
-						await materializeOccurrence(existingTransaction);
-					return deleteTransactionWithScope(existingTransaction.id, scope);
-				});
-			};
-			if (seriesScope) {
-				// Scope was already chosen when this occurrence was opened for
-				// editing — confirm, but don't ask the same question twice.
-				showSeriesDeleteConfirm(seriesScope, () => deleteWithScope(seriesScope));
-			} else {
-				// No scope picked up front (e.g. the refund picker opens the modal
-				// directly), so this delete is the first chance to ask.
-				showSeriesScopeAlert('delete', deleteWithScope);
-			}
-		} else {
-			Alert.alert('Delete Transaction', 'Are you sure you want to delete this transaction?', [
-				{ text: 'Cancel', style: 'cancel' },
-				{
-					text: 'Delete',
-					style: 'destructive',
-					onPress: () => {
-						void KeyboardController.dismiss();
-						onClose();
-						void runDelete(() => deleteTransaction(existingTransaction.id));
-					},
-				},
-			]);
-		}
-	}, [
-		existingTransaction,
-		seriesScope,
-		deleteTransaction,
-		deleteTransactionWithScope,
-		materializeOccurrence,
-		excludeOccurrence,
-		onClose,
-	]);
+	const handleDelete = useTransactionDelete(existingTransaction, seriesScope, onClose, bindings);
 
 	// ── Cancel ────────────────────────────────────────────────────────────────
 
@@ -656,81 +544,6 @@ export function TransactionForm({
 		})();
 	};
 
-	// ── Renderers ─────────────────────────────────────────────────────────────
-
-	const renderEntityBubble = (
-		entity: Entity | EntityWithBalance | null,
-		onPress?: () => void,
-		emptyLabel?: string,
-		testID?: string
-	) => {
-		if (!entity) {
-			// Placeholder shown in quickAdd mode before entity is selected
-			return (
-				<Pressable onPress={onPress} testID={testID} className="flex-1 items-center">
-					<View
-						className="mb-2 h-12 w-12 items-center justify-center rounded-full bg-paper-200"
-						style={{
-							borderWidth: 1.5,
-							borderColor: colors.border.dashed,
-							borderStyle: 'dashed',
-						}}
-					>
-						<Plus size={20} color={colors.ink.placeholder} />
-					</View>
-					<Text className="text-center font-sans text-sm text-ink-muted">
-						{emptyLabel ?? 'Pick'}
-					</Text>
-				</Pressable>
-			);
-		}
-		const IconComponent = getIcon(entity.icon || 'circle');
-		const typeColors = getEntityColors(entity.type, entity.color);
-		const isTappable = !practice && !!onPress;
-		let money = null;
-		if (isEntityWithBalance(entity)) {
-			if (entity.type === 'account' || entity.type === 'saving') money = entity.actual;
-			if (entity.type === 'income' || entity.type === 'category') money = entity.remaining;
-		}
-
-		return (
-			<Pressable
-				onPress={onPress}
-				disabled={!isTappable}
-				testID={testID}
-				className="flex-1 items-center"
-			>
-				<View className="relative">
-					<View
-						className="mb-2 h-12 w-12 items-center justify-center rounded-full"
-						style={{ backgroundColor: typeColors.bgColor }}
-					>
-						<IconComponent size={20} color={typeColors.iconColor} />
-					</View>
-					{isTappable && (
-						<View className="absolute -bottom-0.5 -right-0.5 h-5 w-5 items-center justify-center rounded-full bg-paper-300">
-							<Pencil size={10} color={colors.ink.muted} />
-						</View>
-					)}
-				</View>
-				<Text
-					className={`text-center font-sans text-sm ${isTappable ? 'text-ink' : 'text-ink-muted'}`}
-					numberOfLines={1}
-				>
-					{getEntityDisplayName(entity)}
-				</Text>
-				{money !== null && (
-					<Text
-						className="text-center font-sans text-[10px] text-ink-muted"
-						numberOfLines={1}
-					>
-						{formatAmount(money, entity.currency)}
-					</Text>
-				)}
-			</Pressable>
-		);
-	};
-
 	// ── Render ────────────────────────────────────────────────────────────────
 
 	return (
@@ -786,21 +599,23 @@ export function TransactionForm({
 				)}
 				{/* From → To */}
 				<View className="mb-8 flex-row items-start">
-					{renderEntityBubble(
-						displayFromEntity,
-						() => setShowFromSheet(true),
-						quickAdd ? 'From' : undefined,
-						'transaction-from-button'
-					)}
+					<TransactionEntityBubble
+						entity={displayFromEntity}
+						onPress={() => setShowFromSheet(true)}
+						emptyLabel={quickAdd ? 'From' : undefined}
+						testID="transaction-from-button"
+						readOnly={!!practice}
+					/>
 					<View className="items-center px-2 py-3">
 						<ArrowRight size={24} color={colors.ink.DEFAULT} />
 					</View>
-					{renderEntityBubble(
-						displayToEntity,
-						() => setShowToSheet(true),
-						quickAdd ? 'To' : undefined,
-						'transaction-to-button'
-					)}
+					<TransactionEntityBubble
+						entity={displayToEntity}
+						onPress={() => setShowToSheet(true)}
+						emptyLabel={quickAdd ? 'To' : undefined}
+						testID="transaction-to-button"
+						readOnly={!!practice}
+					/>
 				</View>
 
 				{/* Series indicator */}
@@ -873,81 +688,13 @@ export function TransactionForm({
 				</View>
 
 				{/* Date */}
-				<View className="mb-6">
-					<View className="mb-2 flex-row items-center">
-						<Text className="font-sans text-sm uppercase tracking-wider text-ink-muted">
-							Date
-						</Text>
-						{selectedDate > new Date(new Date().setHours(23, 59, 59, 999)) && (
-							<Text className="ml-2 font-sans text-xs text-info">Scheduled</Text>
-						)}
-					</View>
-					{/* One date per row. On iOS the native compact picker IS the value —
-					    rendering our own formatted text beside it printed the same date
-					    twice. Android has no inline widget, so there the text is the
-					    value and tapping it opens the dialog. Neither says "Today": the
-					    chips below name the relative day, and the highlighted chip says
-					    it more precisely than the text could. */}
-					{Platform.OS === 'ios' ? (
-						<View
-							className="flex-row items-center rounded-lg border border-paper-300 bg-paper-100 px-4 py-2"
-							testID="transaction-date-field"
-						>
-							<Calendar size={20} color={colors.ink.muted} />
-							<View className="ml-2">
-								{practice ? (
-									<Text
-										className="font-sans text-base text-ink"
-										testID="transaction-date-display"
-									>
-										{formatFullDate(selectedDate)}
-									</Text>
-								) : (
-									<DateTimePicker
-										value={selectedDate}
-										mode="date"
-										display="compact"
-										onChange={handleDateChange}
-										accentColor={colors.accent.deeper}
-									/>
-								)}
-							</View>
-						</View>
-					) : (
-						<>
-							<Pressable
-								onPress={() => setShowDatePicker(true)}
-								disabled={!!practice}
-								className="flex-row items-center rounded-lg border border-paper-300 bg-paper-100 px-4 py-3"
-								testID="transaction-date-field"
-							>
-								<Calendar size={20} color={colors.ink.muted} />
-								<Text
-									className="ml-3 font-sans text-base text-ink"
-									testID="transaction-date-display"
-								>
-									{formatFullDate(selectedDate)}
-								</Text>
-							</Pressable>
-							{showDatePicker && (
-								<DateTimePicker
-									value={selectedDate}
-									disabled={!!practice}
-									mode="date"
-									display="default"
-									onChange={handleDateChange}
-								/>
-							)}
-						</>
-					)}
-					<DateQuickPresets
-						options={datePresets}
-						value={selectedDate}
-						onSelect={setSelectedDate}
-						disabled={!!practice}
-						testIDPrefix="transaction-date-preset"
-					/>
-				</View>
+				<TransactionDateField
+					value={selectedDate}
+					onChange={setSelectedDate}
+					disabled={!!practice}
+					showPicker={showDatePicker}
+					onShowPickerChange={setShowDatePicker}
+				/>
 
 				{/* Fund from savings — show when source is an account with reservations */}
 				{!isEditing && displayFromEntity?.type === 'account' && (
