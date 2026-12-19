@@ -37,7 +37,7 @@ import { EntityIconPicker } from '@/src/components/entity-icon-picker';
 import { EntityColorPicker } from '@/src/components/entity-color-picker';
 import { ReservationForm } from '@/src/components/reservation-form';
 import { useExpressionInput } from '@/src/hooks/use-expression-input';
-import { getReservationForPair } from '@/src/utils/savings-transactions';
+import { useReservationNet } from '@/src/hooks/use-reservation-net';
 import { InfoPin } from '@/src/components/info-pin';
 import { OperatorToolbar } from './operator-toolbar';
 import { AccountReservationsSection, SavingReservationsSection } from './entity-reservations';
@@ -60,7 +60,11 @@ type EntityBindings = Pick<
 	| 'addMarketValueSnapshot'
 	| 'marketValueSnapshots'
 	| 'reserveToSaving'
-> & { accounts: EntityWithBalance[]; savings: EntityWithBalance[] };
+> & {
+	accounts: EntityWithBalance[];
+	savings: EntityWithBalance[];
+	getReservationNet: (accountId: string, savingId: string) => Promise<number>;
+};
 export interface EntityDetailFormProps {
 	bindings: EntityBindings;
 	practice?: {
@@ -137,7 +141,10 @@ export function EntityDetailForm({
 		reserveToSaving,
 		accounts,
 		savings,
+		getReservationNet,
 	} = bindings;
+	const savingFormNet = useReservationNet(reservationAccount?.id, entity?.id, getReservationNet);
+	const accountFormNet = useReservationNet(entity?.id, reservationSaving?.id, getReservationNet);
 	const active = useRef(false);
 	const submitting = useRef(false);
 	const openingVersion = useRef(0);
@@ -836,11 +843,7 @@ export function EntityDetailForm({
 			{entity.type === 'saving' && (
 				<ReservationForm
 					visible={reservationAccount !== null}
-					currentNetMinor={
-						reservationAccount
-							? getReservationForPair(transactions, reservationAccount.id, entity.id)
-							: 0
-					}
+					currentNetMinor={savingFormNet}
 					help={<InfoPin articleId="reservations" />}
 					onSubmit={(n) =>
 						reservationAccount
@@ -856,11 +859,7 @@ export function EntityDetailForm({
 			{entity.type === 'account' && (
 				<ReservationForm
 					visible={reservationSaving !== null}
-					currentNetMinor={
-						reservationSaving
-							? getReservationForPair(transactions, entity.id, reservationSaving.id)
-							: 0
-					}
+					currentNetMinor={accountFormNet}
 					help={<InfoPin articleId="reservations" />}
 					onSubmit={(n) =>
 						reservationSaving

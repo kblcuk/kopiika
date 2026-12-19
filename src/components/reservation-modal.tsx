@@ -1,6 +1,7 @@
 import type { EntityWithBalance } from '@/src/types';
 import { useStore } from '@/src/store';
-import { getReservationForPair } from '@/src/utils/savings-transactions';
+import { getReservationNet } from '@/src/db/transactions';
+import { useReservationNet } from '@/src/hooks/use-reservation-net';
 import { InfoPin } from './info-pin';
 import { ReservationForm } from './reservation-form';
 interface ReservationModalProps {
@@ -11,10 +12,12 @@ interface ReservationModalProps {
 }
 export function ReservationModal(props: ReservationModalProps) {
 	const reserve = useStore((s) => s.reserveToSaving);
-	const transactions = useStore((s) => s.transactions);
-	const { account, saving } = props;
-	const currentNetMinor =
-		account && saving ? getReservationForPair(transactions, account.id, saving.id) : 0;
+	const { visible, account, saving } = props;
+	const currentNetMinor = useReservationNet(
+		visible ? account?.id : undefined,
+		visible ? saving?.id : undefined,
+		getReservationNet
+	);
 	return (
 		<ReservationForm
 			{...props}

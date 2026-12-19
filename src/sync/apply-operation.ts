@@ -11,7 +11,6 @@ import { defaultIsConfirmed } from '@/src/utils/transaction-builder';
 import { BALANCE_ADJUSTMENT_ENTITY_ID } from '@/src/constants/system-entities';
 import { isEntityActive } from '@/src/utils/entity-display';
 import { generateId } from '@/src/utils/ids';
-import { getReservationForPair } from '@/src/utils/savings-transactions';
 import type { Op, OpResult, OpSource } from './ops';
 
 /**
@@ -135,12 +134,7 @@ export async function applyOperation(
 
 			// Intent semantics: the op carries the target total; the delta against
 			// the local view is computed at apply time (LWW on target).
-			const [reserved, released] = await Promise.all([
-				db.getTransactionsBetweenEntities(op.accountEntityId, op.savingEntityId),
-				db.getTransactionsBetweenEntities(op.savingEntityId, op.accountEntityId),
-			]);
-			const currentNetMinor = getReservationForPair(
-				[...reserved, ...released],
+			const currentNetMinor = await db.getReservationNet(
 				op.accountEntityId,
 				op.savingEntityId
 			);

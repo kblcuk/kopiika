@@ -32,7 +32,8 @@ interface ReservationFormProps {
 	account: EntityWithBalance | null;
 	saving: EntityWithBalance | null;
 	onClose: () => void;
-	currentNetMinor: number;
+	/** Null while the caller is still loading it; submitting waits for it. */
+	currentNetMinor: number | null;
 	initialAmountMinor?: number;
 	onSubmit: (targetTotalMinor: number) => Promise<void>;
 	tutorialHeader?: ReactNode;
@@ -77,7 +78,7 @@ export function ReservationForm({
 			active.current = false;
 		};
 	}, [visible, accountId, savingId]);
-	const hasExisting = currentNetMinor > 0;
+	const hasExisting = currentNetMinor !== null && currentNetMinor > 0;
 
 	const accountCurrency = account?.currency;
 	useEffect(() => {
@@ -104,7 +105,8 @@ export function ReservationForm({
 
 	const currency = account.currency;
 	const parsedAmountMinor = parseAmountToMinor(amount, currency);
-	const canSubmit = Number.isFinite(parsedAmountMinor) && parsedAmountMinor > 0;
+	const canSubmit =
+		currentNetMinor !== null && Number.isFinite(parsedAmountMinor) && parsedAmountMinor > 0;
 
 	const showReservationError = (error: unknown) => {
 		console.error('Reservation failed:', error);
@@ -117,7 +119,7 @@ export function ReservationForm({
 	};
 
 	const handleSubmit = async () => {
-		if (!canSubmit || submitting.current || !active.current) return;
+		if (!canSubmit || currentNetMinor === null || submitting.current || !active.current) return;
 		const resolved = amountExpr.resolve({ rejectInvalid: true });
 		const finalAmountMinor = parseAmountToMinor(resolved, currency);
 		if (!Number.isFinite(finalAmountMinor) || finalAmountMinor <= 0) return;

@@ -1,4 +1,5 @@
 import {
+	sql,
 	eq,
 	and,
 	between,
@@ -222,6 +223,34 @@ export async function getTransactionsBetweenEntities(
 			)
 		)
 		.orderBy(desc(transactions.timestamp));
+}
+
+/**
+ * Net amount reserved from the account to the saving, over the whole table:
+ * reservations minus releases, never below zero.
+ */
+export async function getReservationNet(accountId: string, savingId: string): Promise<number> {
+	const db = await getDrizzleDb();
+	const [row] = await db
+		.select({
+			net: sql<
+				number | null
+			>`sum(case when ${transactions.from_entity_id} = ${accountId} then ${transactions.amount_minor} else -${transactions.amount_minor} end)`,
+		})
+		.from(transactions)
+		.where(
+			or(
+				and(
+					eq(transactions.from_entity_id, accountId),
+					eq(transactions.to_entity_id, savingId)
+				),
+				and(
+					eq(transactions.from_entity_id, savingId),
+					eq(transactions.to_entity_id, accountId)
+				)
+			)
+		);
+	return Math.max(0, Number(row?.net ?? 0));
 }
 
 export async function createTransaction(transaction: Transaction): Promise<Transaction> {

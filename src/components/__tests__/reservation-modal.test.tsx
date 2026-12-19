@@ -3,6 +3,13 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ReservationModal } from '../reservation-modal';
 import { setupStoreForTest } from '@/src/test-utils-component';
 import { useStore } from '@/src/store';
+import { getReservationNet } from '@/src/db/transactions';
+
+jest.mock('@/src/db/transactions', () => ({
+	getReservationNet: jest.fn(),
+}));
+
+const mockedGetReservationNet = getReservationNet as jest.Mock;
 
 jest.mock('expo-router', () => ({
 	useRouter: () => ({ push: jest.fn() }),
@@ -44,6 +51,7 @@ describe('ReservationModal', () => {
 	beforeEach(() => {
 		setupStoreForTest();
 		jest.clearAllMocks();
+		mockedGetReservationNet.mockResolvedValue(0);
 	});
 
 	it('uses the shared numeric input behavior for reservation amounts', async () => {
@@ -78,6 +86,8 @@ describe('ReservationModal', () => {
 		);
 
 		fireEvent.changeText(getByPlaceholderText('0'), '250');
+		// Submit stays disabled until the current reservation has loaded.
+		await waitFor(() => expect(getByTestId('reservation-submit-button')).toBeEnabled());
 		fireEvent.press(getByTestId('reservation-submit-button'));
 
 		await waitFor(() => {
@@ -87,24 +97,14 @@ describe('ReservationModal', () => {
 		});
 	});
 
-	it('adds to an existing reservation (additive semantics)', async () => {
+	it('adds to a reservation only the DB holds while the store is still in phase-1 hydration', async () => {
 		const reserveToSaving = jest.fn().mockResolvedValue(undefined);
-		// Simulate existing reservation via an account→saving transaction
-		useStore.setState({
-			reserveToSaving,
-			transactions: [
-				{
-					id: 'tx-existing',
-					from_entity_id: 'account-1',
-					to_entity_id: 'saving-1',
-					amount_minor: 30000,
-					currency: 'EUR',
-					timestamp: Date.now(),
-				},
-			],
-		});
+		// Phase 1 folds pre-period confirmed rows into the balance seed, so the
+		// store has no row for this pair while the DB holds 300.00 reserved.
+		useStore.setState({ reserveToSaving, transactions: [], isFullyHydrated: false });
+		mockedGetReservationNet.mockResolvedValue(30000);
 
-		const { getByPlaceholderText, getByText, getByTestId } = render(
+		const { getByPlaceholderText, findByText, getByTestId } = render(
 			<ReservationModal
 				visible={true}
 				account={account}
@@ -113,14 +113,14 @@ describe('ReservationModal', () => {
 			/>
 		);
 
-		expect(getByText('Currently reserved: 300.00')).toBeTruthy();
+		expect(await findByText('Currently reserved: 300.00')).toBeTruthy();
+		expect(mockedGetReservationNet).toHaveBeenCalledWith('account-1', 'saving-1');
 
-		// Field starts empty; user types the increment
 		fireEvent.changeText(getByPlaceholderText('0'), '150');
 		fireEvent.press(getByTestId('reservation-submit-button'));
 
 		await waitFor(() => {
-			// 30000 existing + 15000 entered = 45000 minor units (€450) desired total.
+			// 30000 existing + 15000 entered = 45000 minor units desired total.
 			expect(reserveToSaving).toHaveBeenCalledWith('account-1', 'saving-1', 45000);
 			expect(mockOnClose).toHaveBeenCalled();
 		});
@@ -128,21 +128,10 @@ describe('ReservationModal', () => {
 
 	it('clears an existing reservation from the trash action', async () => {
 		const reserveToSaving = jest.fn().mockResolvedValue(undefined);
-		useStore.setState({
-			reserveToSaving,
-			transactions: [
-				{
-					id: 'tx-existing',
-					from_entity_id: 'account-1',
-					to_entity_id: 'saving-1',
-					amount_minor: 30000,
-					currency: 'EUR',
-					timestamp: Date.now(),
-				},
-			],
-		});
+		useStore.setState({ reserveToSaving });
+		mockedGetReservationNet.mockResolvedValue(30000);
 
-		const { getByTestId } = render(
+		const { findByTestId } = render(
 			<ReservationModal
 				visible={true}
 				account={account}
@@ -151,7 +140,7 @@ describe('ReservationModal', () => {
 			/>
 		);
 
-		fireEvent.press(getByTestId('reservation-clear-button'));
+		fireEvent.press(await findByTestId('reservation-clear-button'));
 
 		await waitFor(() => {
 			expect(reserveToSaving).toHaveBeenCalledWith('account-1', 'saving-1', 0);

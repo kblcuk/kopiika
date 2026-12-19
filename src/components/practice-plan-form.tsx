@@ -47,6 +47,7 @@ export function PracticePlanForm({
 				deactivateTemplatesForEntity: outsideExercise,
 				addMarketValueSnapshot: outsideExercise,
 				reserveToSaving: outsideExercise,
+				getReservationNet: outsideExercise,
 			}}
 		/>
 	);
