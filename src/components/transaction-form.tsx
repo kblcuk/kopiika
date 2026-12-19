@@ -8,18 +8,12 @@ import {
 } from 'react-native-keyboard-controller';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { TransactionEntryFields } from './transaction-entry-fields';
+import { RepeatSection } from './transaction-repeat-section';
+import { SplitSection } from './transaction-split-section';
+import { useSplitState } from '@/src/hooks/use-split-state';
+import { useRepeatState } from '@/src/hooks/use-repeat-state';
 import { PageSheetModal } from './page-sheet-modal';
-import {
-	ArrowRight,
-	Calendar,
-	Pencil,
-	Split,
-	Plus,
-	X,
-	Repeat,
-	CircleCheck,
-} from 'lucide-react-native';
-import type { RecurrenceFrequency } from '@/src/types/recurrence';
+import { ArrowRight, Calendar, Pencil, Plus, CircleCheck } from 'lucide-react-native';
 
 import type { Entity, EntityWithBalance, Transaction } from '@/src/types';
 import {
@@ -27,21 +21,14 @@ import {
 	formatAmountForInput,
 	parseAmountToMinor,
 	formatFullDate,
-	getCurrencySymbol,
 } from '@/src/utils/format';
 import type { useStore } from '@/src/store';
-import {
-	sharedNumericTextInputProps,
-	sharedTextInputProps,
-	styles,
-	textInputClassNames,
-} from '../styles/text-input';
+import { sharedTextInputProps, styles, textInputClassNames } from '../styles/text-input';
 import {
 	getValidFromEntities,
 	getValidToEntities,
 	TransactionValidationError,
 } from '@/src/utils/transaction-validation';
-import { generateId } from '@/src/utils/ids';
 import { buildSubmitPlan } from '@/src/utils/transaction-submit-plan';
 import { DateQuickPresets, type DatePreset } from './date-quick-presets';
 import { shiftCivilDate } from '@/src/utils/date-shift';
@@ -53,11 +40,9 @@ import { getIcon } from '@/src/constants/icon-registry';
 import { getEntityColors } from '@/src/utils/entity-colors';
 import { colors } from '@/src/theme/colors';
 import { getEntityDisplayName, isEntityActive } from '@/src/utils/entity-display';
-import { normalizeNumericInput, sanitizeAmountInput } from '@/src/utils/amount-input';
 import { useExpressionInput } from '@/src/hooks/use-expression-input';
 
 import { getCurrencyDecimalPlaces } from '@/src/utils/currency-precision';
-import { InfoPin } from '@/src/components/info-pin';
 import {
 	getQuickAddKind,
 	seedQuickAddSelection,
@@ -71,13 +56,6 @@ import {
 
 const isEntityWithBalance: (e: Entity | EntityWithBalance | null) => e is EntityWithBalance = (e) =>
 	e !== null && 'actual' in e;
-
-interface SplitRow {
-	id: string;
-	toEntityId: string | null;
-	// amount is ignored for row 0 (anchor); anchor amount is always derived
-	amount: string;
-}
 
 type PersonalState = ReturnType<typeof useStore.getState>;
 type TransactionFormBindings = Pick<
@@ -140,21 +118,12 @@ export function TransactionForm({
 	const [note, setNote] = useState('');
 	const [selectedDate, setSelectedDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
+	const repeat = useRepeatState(selectedDate);
+	const resetRepeat = repeat.reset;
 	const [selectedFromId, setSelectedFromId] = useState<string | null>(null);
 	const [selectedToId, setSelectedToId] = useState<string | null>(null);
 	const [showFromSheet, setShowFromSheet] = useState(false);
 	const [showToSheet, setShowToSheet] = useState(false);
-
-	// Split mode
-	const [isSplitMode, setIsSplitMode] = useState(false);
-	const [splits, setSplits] = useState<SplitRow[]>([]);
-	const [activeSplitIndex, setActiveSplitIndex] = useState<number | null>(null);
-	// Snapshot of amount when split mode was entered (integer minor units)
-	// — drives the anchor calculation
-	const [splitTotalMinor, setSplitTotalMinor] = useState(0);
-	// Raw input string while editing splitTotal — preserves trailing/leading
-	// separators that the numeric `splitTotal` cannot round-trip (e.g. "5.").
-	const [splitTotalDraft, setSplitTotalDraft] = useState('');
 
 	// Savings funding — portion of typed amount sourced from savings reservations
 	// (integer minor units)
@@ -162,12 +131,6 @@ export function TransactionForm({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const inputRef = useRef<TextInputInstance>(null);
 	const fundingRef = useRef<SavingsFundingHandle>(null);
-	const [isRepeat, setIsRepeat] = useState(false);
-	const [repeatFrequency, setRepeatFrequency] = useState<RecurrenceFrequency>('monthly');
-	const [repeatEndMode, setRepeatEndMode] = useState<'never' | 'until' | 'count'>('never');
-	const [repeatEndDate, setRepeatEndDate] = useState<Date | null>(null);
-	const [showRepeatEndDatePicker, setShowRepeatEndDatePicker] = useState(false);
-	const [repeatEndCount, setRepeatEndCount] = useState('');
 
 	const {
 		createTransactionBatch,
@@ -217,6 +180,17 @@ export function TransactionForm({
 		appCurrency;
 
 	const maxDecimalPlaces = useMemo(() => getCurrencyDecimalPlaces(currency), [currency]);
+	const split = useSplitState(currency, maxDecimalPlaces);
+	const {
+		isSplitMode,
+		splits,
+		activeSplitIndex,
+		splitTotalMinor,
+		splitTotalDraft,
+		anchorAmountMinor,
+		setTotalDraft: setSplitTotalDraft,
+		reset: resetSplit,
+	} = split;
 
 	const amountExpr = useExpressionInput(
 		isSplitMode ? splitTotalDraft : amount,
@@ -224,16 +198,11 @@ export function TransactionForm({
 			(v: string) => {
 				if (isSplitMode) {
 					setSplitTotalDraft(v);
-					const n = parseAmountToMinor(
-						sanitizeAmountInput(v, { maxDecimalPlaces }),
-						currency
-					);
-					setSplitTotalMinor(Number.isFinite(n) ? n : 0);
 				} else {
 					setAmount(v);
 				}
 			},
-			[isSplitMode, maxDecimalPlaces, currency]
+			[isSplitMode, setSplitTotalDraft]
 		),
 		{ maxDecimalPlaces }
 	);
@@ -282,17 +251,6 @@ export function TransactionForm({
 		return getValidToEntities(entities, source, currency);
 	}, [selectedFromEntity, fromEntity, entities, currency]);
 
-	// Anchor = typed total - sum of all non-anchor splits (integer minor units).
-	// Row 0 is always the anchor; its amount field in state is ignored.
-	const anchorAmountMinor = useMemo(() => {
-		if (!isSplitMode) return 0;
-		const otherSum = splits.slice(1).reduce((sum, s) => {
-			const n = parseAmountToMinor(s.amount, currency);
-			return sum + (Number.isFinite(n) ? n : 0);
-		}, 0);
-		return splitTotalMinor - otherSum;
-	}, [isSplitMode, splits, splitTotalMinor, currency]);
-
 	useEffect(() => {
 		openingVersion.current++;
 		active.current = visible;
@@ -334,19 +292,10 @@ export function TransactionForm({
 			setShowDatePicker(false);
 			setShowFromSheet(false);
 			setShowToSheet(false);
-			setIsSplitMode(false);
-			setSplits([]);
-			setSplitTotalMinor(0);
-			setSplitTotalDraft('');
-			setActiveSplitIndex(null);
+			resetSplit();
 			setTotalFundedMinor(0);
 			setIsSubmitting(false);
-			setIsRepeat(false);
-			setRepeatFrequency('monthly');
-			setRepeatEndMode('never');
-			setRepeatEndDate(null);
-			setShowRepeatEndDatePicker(false);
-			setRepeatEndCount('');
+			resetRepeat();
 			const ref = amountExpr.inputRef;
 			const timer = setTimeout(() => {
 				if (active.current) ref.current?.focus();
@@ -367,6 +316,8 @@ export function TransactionForm({
 		practice?.initialAmountMinor,
 		practice?.timestamp,
 		openingCurrency,
+		resetRepeat,
+		resetSplit,
 	]);
 
 	const handleFromSelect = (entity: Entity) => {
@@ -404,21 +355,6 @@ export function TransactionForm({
 		if (date) setSelectedDate(date);
 	};
 
-	// Switching to a finite end mode without a value used to silently save as
-	// "Never" (endDate/endCount both null). Seed a visible default so the value
-	// rendered in the picker / input is also the value the save path uses.
-	const handleSelectRepeatEndMode = (mode: 'never' | 'until' | 'count') => {
-		setRepeatEndMode(mode);
-		if (mode === 'until' && !repeatEndDate) {
-			// Seed through `shiftCivilDate` so the default lands on exactly the value
-			// the "+1 year" chip computes — `setFullYear` would turn Feb 29 into
-			// Mar 1 and leave the seeded default with no chip selected.
-			setRepeatEndDate(shiftCivilDate(selectedDate, { years: 1 }));
-		} else if (mode === 'count' && !repeatEndCount) {
-			setRepeatEndCount('12');
-		}
-	};
-
 	// Preset dates carry `selectedDate`'s time-of-day onto the target civil day
 	// rather than starting from a bare `new Date()`. The create path normalizes
 	// time-of-day anyway (`normalizeCreateTimestamp`), but the edit path saves
@@ -446,76 +382,18 @@ export function TransactionForm({
 		];
 	})();
 
-	// Duration presets, not calendar days: the until-date's real question is how
-	// long the series should run, measured from the transaction date.
-	const repeatEndPresets = useMemo(
-		(): DatePreset[] => [
-			{ key: '1m', label: '+1 month', date: shiftCivilDate(selectedDate, { months: 1 }) },
-			{ key: '6m', label: '+6 months', date: shiftCivilDate(selectedDate, { months: 6 }) },
-			{ key: '1y', label: '+1 year', date: shiftCivilDate(selectedDate, { years: 1 }) },
-		],
-		[selectedDate]
-	);
-
 	// ── Split mode handlers ───────────────────────────────────────────────────
 
-	const handleEnterSplitMode = () => {
-		const resolved = amountExpr.resolve();
-		const totalMinor = parseAmountToMinor(resolved, currency);
-		setSplitTotalMinor(Number.isFinite(totalMinor) ? totalMinor : 0);
-		setSplitTotalDraft(resolved);
-		setIsSplitMode(true);
-		setSplits([
-			// Row 0: anchor — follows current selection (handles edit and post-picker create)
-			{ id: generateId(), toEntityId: selectedToId ?? toEntity?.id ?? null, amount: '' },
-			// Row 1: first user-editable split
-			{ id: generateId(), toEntityId: null, amount: '' },
-		]);
-	};
+	const handleEnterSplitMode = () =>
+		// The anchor follows the current selection (handles edit and post-picker create)
+		split.enter(amountExpr.resolve(), selectedToId ?? toEntity?.id ?? null);
 
 	// Collapse split mode back to single transaction
 	const handleMerge = () => {
-		setIsSplitMode(false);
-		setSplits([]);
+		split.exit();
 		// Restore the amount the user had typed before entering split mode
 		setAmount(splitTotalMinor > 0 ? formatAmountForInput(splitTotalMinor, currency) : '');
-		setSplitTotalMinor(0);
-		setSplitTotalDraft('');
 		setTimeout(() => amountExpr.inputRef.current?.focus(), 50);
-	};
-
-	const handleSplitEntitySelect = (entity: Entity) => {
-		if (activeSplitIndex === null) return;
-		setSplits((prev) =>
-			prev.map((s, i) => (i === activeSplitIndex ? { ...s, toEntityId: entity.id } : s))
-		);
-		setActiveSplitIndex(null);
-	};
-
-	// Only non-anchor rows (index > 0) are user-editable
-	const handleSplitAmountChange = (index: number, value: string) => {
-		if (index === 0) return;
-		setSplits((prev) =>
-			prev.map((s, i) =>
-				i === index
-					? {
-							...s,
-							amount: normalizeNumericInput(
-								sanitizeAmountInput(value, { maxDecimalPlaces })
-							),
-						}
-					: s
-			)
-		);
-	};
-
-	const handleAddSplit = () =>
-		setSplits((prev) => [...prev, { id: generateId(), toEntityId: null, amount: '' }]);
-
-	// Minimum: anchor + 1 non-anchor row = 2 total; non-anchor rows only
-	const handleRemoveSplit = (index: number) => {
-		if (index === 0 || splits.length <= 2) return;
-		setSplits((prev) => prev.filter((_, i) => i !== index));
 	};
 
 	// ── Delete ────────────────────────────────────────────────────────────────
@@ -676,14 +554,7 @@ export function TransactionForm({
 							})),
 						}
 					: null,
-				repeat: isRepeat
-					? {
-							frequency: repeatFrequency,
-							endMode: repeatEndMode,
-							endDate: repeatEndDate,
-							endCount: repeatEndCount,
-						}
-					: null,
+				repeat: repeat.draft,
 				funded: fundingRef.current?.getFundedReservations() ?? [],
 			});
 
@@ -1101,401 +972,22 @@ export function TransactionForm({
 					displayFromEntity?.type === 'account' &&
 					displayToEntity?.type === 'category' &&
 					(!seriesScope || seriesScope === 'single') && (
-						<View className="mb-6">
-							<Pressable
-								onPress={isSplitMode ? handleMerge : handleEnterSplitMode}
-								disabled={!!practice}
-								className="flex-row items-center rounded-lg bg-paper-100 px-3 py-2.5"
-								style={{
-									borderWidth: 1,
-									borderColor: isSplitMode
-										? colors.accent.DEFAULT
-										: colors.border.dashed,
-									borderStyle: isSplitMode ? 'solid' : 'dashed',
-								}}
-								testID="split-toggle-button"
-							>
-								<Split
-									size={14}
-									color={isSplitMode ? colors.accent.DEFAULT : colors.ink.muted}
-								/>
-								<Text
-									className={`ml-2 font-sans text-sm ${isSplitMode ? 'text-accent' : 'text-ink-muted'}`}
-								>
-									Split
-								</Text>
-								<InfoPin articleId="splits" />
-							</Pressable>
-
-							{isSplitMode && (
-								<View className="mt-3 overflow-hidden rounded-lg border border-paper-300 bg-paper-100">
-									{splits.map((split, index) => {
-										const splitEntity = split.toEntityId
-											? entities.find((e) => e.id === split.toEntityId)
-											: null;
-										const typeColors = splitEntity
-											? getEntityColors(splitEntity.type, splitEntity.color)
-											: null;
-										const IconComponent = splitEntity
-											? getIcon(splitEntity.icon || 'circle')
-											: null;
-										const isAnchor = index === 0;
-
-										return (
-											<View
-												key={split.id}
-												className="flex-row items-center px-3 py-2.5"
-												style={
-													index > 0
-														? {
-																borderTopWidth: 1,
-																borderTopColor: colors.border.light,
-															}
-														: undefined
-												}
-												testID={`split-row-${index}`}
-											>
-												{/* Entity chip */}
-												<Pressable
-													onPress={() => setActiveSplitIndex(index)}
-													className="mr-3 flex-row items-center rounded-full bg-paper-200 px-2 py-1"
-													style={{ maxWidth: 140 }}
-													testID={`split-entity-${index}`}
-												>
-													{splitEntity && typeColors && IconComponent ? (
-														<>
-															<View
-																className="mr-1.5 h-5 w-5 items-center justify-center rounded-full"
-																style={{
-																	backgroundColor:
-																		typeColors.bgColor,
-																}}
-															>
-																<IconComponent
-																	size={11}
-																	color={typeColors.iconColor}
-																/>
-															</View>
-															<Text
-																className="font-sans text-sm text-ink"
-																numberOfLines={1}
-																style={{ flexShrink: 1 }}
-															>
-																{splitEntity.name}
-															</Text>
-														</>
-													) : (
-														<Text className="font-sans text-sm text-ink-muted">
-															Pick category
-														</Text>
-													)}
-													<Pencil
-														size={9}
-														color={colors.ink.placeholder}
-														style={{
-															marginLeft: 4,
-															flexShrink: 0,
-														}}
-													/>
-												</Pressable>
-
-												{/* Amount area */}
-												{isAnchor ? (
-													// Anchor: auto-computed, read-only
-													<View
-														className="flex-1 flex-row items-center justify-end"
-														testID="split-anchor-amount"
-													>
-														<Text
-															className="font-sans-semibold text-lg"
-															style={{
-																color:
-																	anchorAmountMinor >= 0
-																		? colors.ink.light
-																		: colors.negative.DEFAULT,
-															}}
-														>
-															{formatAmount(
-																anchorAmountMinor,
-																currency
-															)}
-														</Text>
-														<Text className="ml-1 font-sans text-xs text-ink-muted">
-															auto
-														</Text>
-													</View>
-												) : (
-													// Non-anchor: editable + "use remaining" chip
-													<View className="flex-1 flex-row items-center justify-end">
-														{!split.amount && anchorAmountMinor > 0 && (
-															<Pressable
-																onPress={() =>
-																	handleSplitAmountChange(
-																		index,
-																		formatAmountForInput(
-																			anchorAmountMinor,
-																			currency
-																		)
-																	)
-																}
-																className="mr-2 rounded-full bg-paper-200 px-2 py-0.5"
-																testID={`split-remaining-chip-${index}`}
-															>
-																<Text className="font-sans text-xs text-positive">
-																	→{' '}
-																	{formatAmount(
-																		anchorAmountMinor,
-																		currency
-																	)}
-																</Text>
-															</Pressable>
-														)}
-														<TextInput
-															{...sharedNumericTextInputProps}
-															value={split.amount}
-															onChangeText={(v) =>
-																handleSplitAmountChange(index, v)
-															}
-															placeholder="0"
-															keyboardType="numeric"
-															className={
-																textInputClassNames.inlineAmountInput
-															}
-															style={[
-																styles.input,
-																{
-																	textAlign: 'right',
-																	minWidth: 48,
-																},
-															]}
-															placeholderTextColor={
-																colors.ink.placeholder
-															}
-															testID={`split-amount-${index}`}
-														/>
-													</View>
-												)}
-
-												<Text className="ml-1 font-sans text-sm text-ink-muted">
-													{getCurrencySymbol(currency)}
-												</Text>
-
-												{/* Remove (non-anchor only, disabled at minimum) */}
-												{!isAnchor && (
-													<Pressable
-														onPress={() => handleRemoveSplit(index)}
-														disabled={splits.length <= 2}
-														hitSlop={12}
-														className="ml-2"
-														testID={`split-remove-${index}`}
-													>
-														<X
-															size={16}
-															color={
-																splits.length <= 2
-																	? colors.border.DEFAULT
-																	: colors.ink.placeholder
-															}
-														/>
-													</Pressable>
-												)}
-											</View>
-										);
-									})}
-
-									{/* Add split */}
-									<Pressable
-										onPress={handleAddSplit}
-										className="flex-row items-center px-3 py-2.5"
-										style={{
-											borderTopWidth: 1,
-											borderTopColor: colors.border.light,
-										}}
-										testID="split-add-button"
-									>
-										<Plus size={14} color={colors.ink.muted} />
-										<Text className="ml-2 font-sans text-sm text-ink-muted">
-											Add split
-										</Text>
-									</Pressable>
-								</View>
-							)}
-						</View>
+						<SplitSection
+							splitState={split}
+							entities={entities}
+							currency={currency}
+							disabled={!!practice}
+							onToggle={isSplitMode ? handleMerge : handleEnterSplitMode}
+						/>
 					)}
 
 				{/* Repeat — create mode only */}
 				{!isEditing && (
-					<View className="mb-6">
-						<Pressable
-							onPress={() => setIsRepeat((v) => !v)}
-							disabled={!!practice}
-							className="flex-row items-center rounded-lg bg-paper-100 px-3 py-2.5"
-							style={{
-								borderWidth: 1,
-								borderColor: isRepeat
-									? colors.accent.DEFAULT
-									: colors.border.dashed,
-								borderStyle: isRepeat ? 'solid' : 'dashed',
-							}}
-							testID="repeat-toggle"
-						>
-							<Repeat
-								size={14}
-								color={isRepeat ? colors.accent.DEFAULT : colors.ink.muted}
-							/>
-							<Text
-								className={`ml-2 font-sans text-sm ${isRepeat ? 'text-accent' : 'text-ink-muted'}`}
-							>
-								Repeat
-							</Text>
-							<InfoPin articleId="recurring" />
-						</Pressable>
-
-						{isRepeat && (
-							<View className="mt-3 rounded-lg border border-paper-300 bg-paper-100 p-3">
-								{/* Frequency */}
-								<Text className="mb-2 font-sans text-xs uppercase tracking-wider text-ink-muted">
-									Frequency
-								</Text>
-								<View className="mb-4 flex-row gap-2">
-									{(['daily', 'weekly', 'monthly', 'yearly'] as const).map(
-										(freq) => (
-											<Pressable
-												key={freq}
-												onPress={() => setRepeatFrequency(freq)}
-												className={`flex-1 items-center rounded-lg py-2 ${
-													repeatFrequency === freq
-														? 'bg-accent'
-														: 'bg-paper-200'
-												}`}
-												testID={`repeat-freq-${freq}`}
-											>
-												<Text
-													className={`font-sans text-sm capitalize ${
-														repeatFrequency === freq
-															? 'text-on-color'
-															: 'text-ink-muted'
-													}`}
-												>
-													{freq}
-												</Text>
-											</Pressable>
-										)
-									)}
-								</View>
-
-								{/* End condition */}
-								<Text className="mb-2 font-sans text-xs uppercase tracking-wider text-ink-muted">
-									Ends
-								</Text>
-								<View className="mb-4 flex-row gap-2">
-									{(['never', 'until', 'count'] as const).map((mode) => (
-										<Pressable
-											key={mode}
-											onPress={() => handleSelectRepeatEndMode(mode)}
-											className={`flex-1 items-center rounded-lg py-2 ${
-												repeatEndMode === mode
-													? 'bg-accent'
-													: 'bg-paper-200'
-											}`}
-											testID={`repeat-end-${mode}`}
-										>
-											<Text
-												className={`font-sans text-sm ${
-													repeatEndMode === mode
-														? 'text-on-color'
-														: 'text-ink-muted'
-												}`}
-											>
-												{mode === 'never'
-													? 'Never'
-													: mode === 'until'
-														? 'Until date'
-														: 'After N'}
-											</Text>
-										</Pressable>
-									))}
-								</View>
-
-								{repeatEndMode === 'until' && (
-									<View className="mb-4">
-										{/* `repeatEndDate ?? selectedDate` leaves every chip
-										    unselected when no end date is set: all three presets
-										    are strictly after the transaction date. */}
-										<DateQuickPresets
-											options={repeatEndPresets}
-											value={repeatEndDate ?? selectedDate}
-											onSelect={setRepeatEndDate}
-											testIDPrefix="transaction-repeat-end-preset"
-										/>
-										{Platform.OS === 'ios' ? (
-											<DateTimePicker
-												value={repeatEndDate ?? new Date()}
-												mode="date"
-												display="compact"
-												onChange={(_, date) =>
-													date && setRepeatEndDate(date)
-												}
-												minimumDate={selectedDate}
-												accentColor={colors.accent.deeper}
-											/>
-										) : (
-											<>
-												<Pressable
-													onPress={() => setShowRepeatEndDatePicker(true)}
-													className="flex-row items-center rounded-lg border border-paper-300 bg-paper-200 px-3 py-2"
-												>
-													<Calendar size={16} color={colors.ink.muted} />
-													<Text className="ml-2 font-sans text-sm text-ink">
-														{repeatEndDate
-															? repeatEndDate.toLocaleDateString(
-																	undefined,
-																	{
-																		month: 'short',
-																		day: 'numeric',
-																		year: 'numeric',
-																	}
-																)
-															: 'Pick end date'}
-													</Text>
-												</Pressable>
-												{showRepeatEndDatePicker && (
-													<DateTimePicker
-														value={repeatEndDate ?? new Date()}
-														mode="date"
-														display="default"
-														onChange={(event, date) => {
-															setShowRepeatEndDatePicker(false);
-															if (event.type === 'set' && date) {
-																setRepeatEndDate(date);
-															}
-														}}
-														minimumDate={selectedDate}
-													/>
-												)}
-											</>
-										)}
-									</View>
-								)}
-
-								{repeatEndMode === 'count' && (
-									<View className="mb-4">
-										<TextInput
-											{...sharedNumericTextInputProps}
-											value={repeatEndCount}
-											onChangeText={setRepeatEndCount}
-											placeholder="Number of times"
-											keyboardType="number-pad"
-											className={textInputClassNames.input}
-											style={styles.input}
-											placeholderTextColor={colors.ink.placeholder}
-											testID="repeat-end-count-input"
-										/>
-									</View>
-								)}
-							</View>
-						)}
-					</View>
+					<RepeatSection
+						repeat={repeat}
+						selectedDate={selectedDate}
+						disabled={!!practice}
+					/>
 				)}
 
 				{/* Confirm now — edit mode, unconfirmed only. Hidden in split mode:
@@ -1581,8 +1073,8 @@ export function TransactionForm({
 						? (splits[activeSplitIndex]?.toEntityId ?? null)
 						: null
 				}
-				onSelect={handleSplitEntitySelect}
-				onClose={() => setActiveSplitIndex(null)}
+				onSelect={split.selectEntity}
+				onClose={() => split.setActiveSplitIndex(null)}
 			/>
 		</PageSheetModal>
 	);
