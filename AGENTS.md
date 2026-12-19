@@ -7,6 +7,7 @@ Offline-first, local-first personal finance tracker. Expo/React Native, TypeScri
 - Rewriting your own unmerged feature branch is normal and needs no confirmation: amend, or `git commit --fixup=<sha>` then `git -c sequence.editor=: rebase -i --autosquash origin/main`, then `git push --force-with-lease`. Never rewrite `main` or someone else's branch, never bare `--force`.
 - Never squash-merge — PR commits land on main as-is, so each is one logical change whose message says why. No `wip`, "address review" or "fix previous commit" commits left for the merge: fold them into the commit they fix.
 - Branch names are `type/short-slug` (e.g. `fix/await-db-transactions`), never Linear-issue-id style.
+- Make every change in a worktree, never in the main checkout: `git worktree add .worktrees/<slug> -b <type/slug> origin/main`, then `bun install` there. Several sessions share the main checkout, and one that switches its branch mixes its edits into yours.
 - Repo is hosted on Codeberg (Forgejo) — use `fj` for PRs/issues, not `gh`.
 - `docs/superpowers/` is gitignored by design — write specs there, never `git add -f` or try to commit them.
 
