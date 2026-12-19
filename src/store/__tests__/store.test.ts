@@ -3880,16 +3880,14 @@ describe('Store Data Integrity', () => {
 			expect(releaseTx.amount_minor).toBe(80000);
 		});
 
-		test('awaits full hydration before computing the delta, so a pre-period reservation hidden in the seed is not double-counted (KII-144)', async () => {
+		test('computes the delta from the DB, so a pre-period reservation hidden in the seed is not double-counted during phase 1 (KII-144, KII-179)', async () => {
 			await setupSavingEntities();
 			const periodStart = getPeriodRange('2026-01').start;
 
 			// Pre-period confirmed reservation: phase 1 collapses this into a
 			// `balanceSeed` aggregate (src/store/hydration-seed.ts) — invisible to
 			// `state.transactions` until phase 2's background full-table swap
-			// lands. `reserveToSaving`'s delta math reads `ctx.transactions`
-			// (buildApplyContext), so if it doesn't wait for the swap it computes
-			// the net reservation from an incomplete view.
+			// lands. The delta must come from the DB, not that incomplete view.
 			await db.createTransaction({
 				id: 'old-reservation',
 				from_entity_id: 'account-1',
@@ -3920,13 +3918,12 @@ describe('Store Data Integrity', () => {
 			]);
 
 			// Re-affirming the SAME total (30000) must be a no-op: the net
-			// reservation is already 30000. Reading `ctx.transactions` before
-			// hydration completes would see net reservation 0 (the seed hides the
-			// only reservation row) and wrongly create a second 30000 top-up.
+			// reservation is already 30000. Reading the store before hydration
+			// completes would see net reservation 0 (the seed hides the only
+			// reservation row) and wrongly create a second 30000 top-up.
 			await useStore.getState().reserveToSaving('account-1', 'saving-1', 30000);
 
-			expect(useStore.getState().isFullyHydrated).toBe(true);
-			expect(useStore.getState().transactions.map((t) => t.id)).toEqual(['old-reservation']);
+			expect((await db.getAllTransactions()).map((t) => t.id)).toEqual(['old-reservation']);
 		});
 
 		test('account reserved field reflects transaction-derived savings', () => {
@@ -4045,6 +4042,54 @@ describe('Store Data Integrity', () => {
 
 			expect(accountEntities[0]!.reserved).toBe(50000); // account-1
 			expect(accountEntities[1]!.reserved).toBe(20000); // account-2
+		});
+	});
+
+	describe('updateTransaction during phase-1 hydration (KII-179)', () => {
+		test('edits a pre-period row that only the DB holds yet', async () => {
+			const account: Entity = {
+				id: 'account-1',
+				type: 'account',
+				name: 'Checking',
+				currency: 'USD',
+				row: 0,
+				position: 0,
+			};
+			const category: Entity = {
+				id: 'category-1',
+				type: 'category',
+				name: 'Groceries',
+				currency: 'USD',
+				row: 0,
+				position: 0,
+			};
+			useStore.setState({ currentPeriod: '2026-01' });
+			for (const entity of [account, category]) {
+				await db.createEntity(entity);
+			}
+			await db.createTransaction({
+				id: 'old-tx',
+				from_entity_id: 'account-1',
+				to_entity_id: 'category-1',
+				amount_minor: 1000,
+				currency: 'USD',
+				timestamp: getPeriodRange('2026-01').start - 86_400_000,
+				note: null,
+				is_confirmed: true,
+			});
+
+			await useStore.getState().initialize();
+			// Phase 1: the confirmed pre-period row is folded into the seed.
+			expect(useStore.getState().isFullyHydrated).toBe(false);
+			expect(useStore.getState().transactions).toHaveLength(0);
+
+			await useStore.getState().updateTransaction('old-tx', { note: 'edited' });
+			await useStore.getState().whenFullyHydrated();
+
+			expect((await db.getTransactionById('old-tx'))?.note).toBe('edited');
+			expect(useStore.getState().transactions.find((t) => t.id === 'old-tx')?.note).toBe(
+				'edited'
+			);
 		});
 	});
 

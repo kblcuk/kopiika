@@ -18,10 +18,13 @@ import type { Op, OpResult, OpSource } from './ops';
  * Read-only snapshot the chokepoint validates against. For `local` ops this is
  * the current store state; for future `inbound` ops it will be the local DB
  * state at apply time.
+ *
+ * Transactions are deliberately absent: until phase-2 hydration lands, the
+ * store holds only part of the table (KII-144), so ops read the rows they
+ * need from the DB instead (KII-179, KII-198).
  */
 export interface ApplyContext {
 	entities: Entity[];
-	transactions: Transaction[];
 	recurrenceTemplates: RecurrenceTemplate[];
 }
 
@@ -63,7 +66,7 @@ export async function applyOperation(
 			return { kind: 'transaction.batch_create', created };
 		}
 		case 'transaction.update': {
-			const existing = ctx.transactions.find((t) => t.id === op.id);
+			const existing = await db.getTransactionById(op.id);
 			if (!existing) {
 				console.warn(`applyOperation: cannot update unknown transaction: ${op.id}`);
 				return { kind: 'transaction.update', updated: null };
@@ -132,8 +135,12 @@ export async function applyOperation(
 
 			// Intent semantics: the op carries the target total; the delta against
 			// the local view is computed at apply time (LWW on target, KII-96).
+			const [reserved, released] = await Promise.all([
+				db.getTransactionsBetweenEntities(op.accountEntityId, op.savingEntityId),
+				db.getTransactionsBetweenEntities(op.savingEntityId, op.accountEntityId),
+			]);
 			const currentNetMinor = getReservationForPair(
-				ctx.transactions,
+				[...reserved, ...released],
 				op.accountEntityId,
 				op.savingEntityId
 			);
@@ -189,7 +196,7 @@ export async function applyOperation(
 			return { kind: 'recurrence.create', created };
 		}
 		case 'recurrence.update_future': {
-			const anchor = ctx.transactions.find((t) => t.id === op.anchorId);
+			const anchor = await db.getTransactionById(op.anchorId);
 			if (!anchor?.series_id) {
 				console.warn(
 					`applyOperation: cannot scope-update unknown or non-series transaction: ${op.anchorId}`

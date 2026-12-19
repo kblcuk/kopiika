@@ -363,7 +363,7 @@ async function backfillRecurrences(
 		const result = await applyOperation(
 			{ kind: 'transaction.batch_create', transactions: newTransactions },
 			'local',
-			{ entities, transactions: existingTransactions, recurrenceTemplates: templates } // templates is the backfill subset, unused by transaction.batch_create today; revisit if that op kind ever reads templates
+			{ entities, recurrenceTemplates: templates } // templates is the backfill subset, unused by transaction.batch_create today; revisit if that op kind ever reads templates
 		);
 		if (result.kind !== 'transaction.batch_create') return;
 		const stamped = result.created;
@@ -589,7 +589,6 @@ export const useStore = create<AppState>((set, get) => {
 	// identical to the inline spread it replaces.
 	const buildApplyContext = () => ({
 		entities: get().entities,
-		transactions: get().transactions,
 		recurrenceTemplates: get().recurrenceTemplates,
 	});
 
@@ -1485,15 +1484,9 @@ export const useStore = create<AppState>((set, get) => {
 		},
 
 		// Savings reservation — the op carries the intent (target total); delta
-		// computation and row construction live in applyOperation.
+		// computation (against the DB, so phase-1 hydration doesn't skew it) and
+		// row construction live in applyOperation.
 		reserveToSaving: async (accountEntityId, savingEntityId, desiredTotalMinor) => {
-			// KII-144: the delta math reads reservation history from
-			// `ctx.transactions` (buildApplyContext), but during the phase-2
-			// hydration window pre-period reservations are hidden inside
-			// `balanceSeed`, not `state.transactions`. Wait for the background
-			// full-table swap first so the delta is computed against complete
-			// history. Resolves instantly once already hydrated.
-			await get().whenFullyHydrated();
 			const result = await applyOperation(
 				{ kind: 'reservation.set', accountEntityId, savingEntityId, desiredTotalMinor },
 				'local',

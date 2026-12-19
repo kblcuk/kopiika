@@ -57,6 +57,12 @@ export async function getAllTransactions(): Promise<Transaction[]> {
 		.orderBy(desc(transactions.timestamp), asc(transactions.id));
 }
 
+export async function getTransactionById(id: string): Promise<Transaction | null> {
+	const db = await getDrizzleDb();
+	const [row] = await db.select().from(transactions).where(eq(transactions.id, id)).limit(1);
+	return row ?? null;
+}
+
 /** Cursor into the (timestamp DESC, id ASC) ordering `getTransactionsPageAfter` walks. */
 export type TransactionPageCursor = { timestamp: number; id: string };
 

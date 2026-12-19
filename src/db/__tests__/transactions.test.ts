@@ -6,6 +6,7 @@ import {
 	getTransactionsByPeriod,
 	getTransactionsForEntity,
 	getTransactionsBetweenEntities,
+	getTransactionById,
 	createTransaction,
 	deleteTransaction,
 	updateTransaction,
@@ -334,6 +335,22 @@ describe('transactions.ts', () => {
 
 			const result = await getTransactionsForEntity('new-entity');
 			expect(result).toEqual([]);
+		});
+	});
+
+	describe('getTransactionById', () => {
+		test('returns the row with that id, or null when none exists', async () => {
+			await createTransaction({
+				id: 'by-id',
+				from_entity_id: 'account-1',
+				to_entity_id: 'category-1',
+				amount_minor: 4000,
+				currency: 'USD',
+				timestamp: Date.now(),
+			});
+
+			expect((await getTransactionById('by-id'))?.amount_minor).toBe(4000);
+			expect(await getTransactionById('missing')).toBeNull();
 		});
 	});
 

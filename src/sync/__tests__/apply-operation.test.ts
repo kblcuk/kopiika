@@ -53,7 +53,7 @@ describe('applyOperation — transaction.create', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.create', transaction: makeTx() },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		expect(result.kind).toBe('transaction.create');
@@ -71,7 +71,7 @@ describe('applyOperation — transaction.create', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.create', transaction: makeTx({ is_confirmed: undefined }) },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.create') throw new Error('wrong kind');
@@ -85,7 +85,7 @@ describe('applyOperation — transaction.create', () => {
 			applyOperation(
 				{ kind: 'transaction.create', transaction: makeTx({ to_entity_id: 'acc-1' }) },
 				'local',
-				{ entities, transactions: [], recurrenceTemplates: [] }
+				{ entities, recurrenceTemplates: [] }
 			)
 		).rejects.toThrow(TransactionValidationError);
 	});
@@ -108,7 +108,7 @@ describe('applyOperation — transaction.batch_create', () => {
 				],
 			},
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.batch_create') throw new Error('wrong kind');
@@ -131,7 +131,7 @@ describe('applyOperation — transaction.batch_create', () => {
 					],
 				},
 				'local',
-				{ entities, transactions: [], recurrenceTemplates: [] }
+				{ entities, recurrenceTemplates: [] }
 			)
 		).rejects.toThrow(TransactionValidationError);
 
@@ -152,7 +152,7 @@ describe('applyOperation — transaction.update', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.update', id: created.id, updates: { amount_minor: 5000 } },
 			'local',
-			{ entities, transactions: [created], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.update') throw new Error('wrong kind');
@@ -169,7 +169,7 @@ describe('applyOperation — transaction.update', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.update', id: created.id, updates: { note: 'lunch' } },
 			'local',
-			{ entities, transactions: [created], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.update') throw new Error('wrong kind');
@@ -183,7 +183,7 @@ describe('applyOperation — transaction.update', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.update', id: 'missing', updates: { amount_minor: 5000 } },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.update') throw new Error('wrong kind');
@@ -204,7 +204,7 @@ describe('applyOperation — transaction.delete', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.delete', id: created.id },
 			'local',
-			{ entities, transactions: [created], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		expect(result.kind).toBe('transaction.delete');
@@ -240,7 +240,7 @@ describe('applyOperation — transaction.delete', () => {
 				seriesExclusion: { templateId: template.id, timestamp: exclusionTs },
 			},
 			'local',
-			{ entities, transactions: [created], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		expect(result.kind).toBe('transaction.delete');
@@ -262,9 +262,7 @@ describe('applyOperation — transaction.split', () => {
 
 	test('replaces the original with the split rows atomically', async () => {
 		const entities = await seedEntities();
-		const original = await db.createTransaction(
-			makeTx({ id: 'split-orig', amount_minor: 3000 })
-		);
+		await db.createTransaction(makeTx({ id: 'split-orig', amount_minor: 3000 }));
 
 		const result = await applyOperation(
 			{
@@ -276,7 +274,7 @@ describe('applyOperation — transaction.split', () => {
 				],
 			},
 			'local',
-			{ entities, transactions: [original], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.split') throw new Error('wrong kind');
@@ -310,7 +308,7 @@ describe('applyOperation — transaction.split', () => {
 				seriesExclusion: { templateId: template.id, timestamp: original.timestamp },
 			},
 			'local',
-			{ entities, transactions: [original], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.split') throw new Error('wrong kind');
@@ -322,9 +320,7 @@ describe('applyOperation — transaction.split', () => {
 
 	test('rejects the whole split when any row is invalid; original survives', async () => {
 		const entities = await seedEntities();
-		const original = await db.createTransaction(
-			makeTx({ id: 'split-bad', amount_minor: 3000 })
-		);
+		await db.createTransaction(makeTx({ id: 'split-bad', amount_minor: 3000 }));
 
 		expect(
 			applyOperation(
@@ -337,7 +333,7 @@ describe('applyOperation — transaction.split', () => {
 					],
 				},
 				'local',
-				{ entities, transactions: [original], recurrenceTemplates: [] }
+				{ entities, recurrenceTemplates: [] }
 			)
 		).rejects.toThrow(TransactionValidationError);
 
@@ -348,7 +344,7 @@ describe('applyOperation — transaction.split', () => {
 
 	test('preserves split_id on split children', async () => {
 		const entities = await seedEntities();
-		const original = await db.createTransaction(makeTx({ id: 'sp-orig', amount_minor: 3000 }));
+		await db.createTransaction(makeTx({ id: 'sp-orig', amount_minor: 3000 }));
 
 		const result = await applyOperation(
 			{
@@ -360,7 +356,7 @@ describe('applyOperation — transaction.split', () => {
 				],
 			},
 			'local',
-			{ entities, transactions: [original], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.split') throw new Error('wrong kind');
@@ -379,7 +375,6 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 	test('entity.create persists and returns the stamped entity', async () => {
 		const result = await applyOperation({ kind: 'entity.create', entity: account }, 'local', {
 			entities: [],
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -394,7 +389,7 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 		const result = await applyOperation(
 			{ kind: 'entity.update', entity: { ...account, name: 'Renamed' } },
 			'local',
-			{ entities: [account], transactions: [], recurrenceTemplates: [] }
+			{ entities: [account], recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'entity.update') throw new Error('wrong kind');
@@ -420,7 +415,7 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 				options: { deleteMarketValueSnapshots: true },
 			},
 			'local',
-			{ entities: [investment], transactions: [], recurrenceTemplates: [] }
+			{ entities: [investment], recurrenceTemplates: [] }
 		);
 
 		expect(await db.getMarketValueSnapshots('inv-1')).toHaveLength(0);
@@ -432,7 +427,6 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 
 		const result = await applyOperation({ kind: 'entity.delete', id: 'acc-1' }, 'local', {
 			entities: [account, category],
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -446,7 +440,7 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 		const result = await applyOperation(
 			{ kind: 'entity.delete', id: BALANCE_ADJUSTMENT_ENTITY_ID },
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'entity.delete') throw new Error('wrong kind');
@@ -459,7 +453,6 @@ describe('applyOperation — entity.create / entity.update / entity.delete', () 
 
 		const result = await applyOperation({ kind: 'entity.delete', id: 'dead-1' }, 'local', {
 			entities: [dead],
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -486,7 +479,6 @@ describe('applyOperation — plan.set / plan.delete', () => {
 
 		const result = await applyOperation({ kind: 'plan.set', plan }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -500,7 +492,7 @@ describe('applyOperation — plan.set / plan.delete', () => {
 		const result = await applyOperation(
 			{ kind: 'plan.set', plan: { ...plan, entity_id: 'ghost' } },
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'plan.set') throw new Error('wrong kind');
@@ -512,13 +504,11 @@ describe('applyOperation — plan.set / plan.delete', () => {
 		const entities = await seedEntities();
 		await applyOperation({ kind: 'plan.set', plan }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
 		const result = await applyOperation({ kind: 'plan.delete', id: 'plan-1' }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -534,13 +524,13 @@ describe('applyOperation — transaction.confirm', () => {
 
 	test('confirms exactly the listed ids', async () => {
 		const entities = await seedEntities();
-		const a = await db.createTransaction(makeTx({ id: 'conf-a', is_confirmed: false }));
-		const b = await db.createTransaction(makeTx({ id: 'conf-b', is_confirmed: false }));
+		await db.createTransaction(makeTx({ id: 'conf-a', is_confirmed: false }));
+		await db.createTransaction(makeTx({ id: 'conf-b', is_confirmed: false }));
 
 		const result = await applyOperation(
 			{ kind: 'transaction.confirm', ids: ['conf-a'] },
 			'local',
-			{ entities, transactions: [a, b], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.confirm') throw new Error('wrong kind');
@@ -558,7 +548,7 @@ describe('applyOperation — transaction.confirm', () => {
 		const result = await applyOperation(
 			{ kind: 'transaction.confirm', ids: ['missing'] },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'transaction.confirm') throw new Error('wrong kind');
@@ -597,7 +587,7 @@ describe('applyOperation — reservation.set', () => {
 				desiredTotalMinor: 5000,
 			},
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'reservation.set') throw new Error('wrong kind');
@@ -611,7 +601,7 @@ describe('applyOperation — reservation.set', () => {
 
 	test('creates a saving→account transaction when lowering the target', async () => {
 		const entities = await seedReservationEntities();
-		const existing = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({
 				id: 'resv-1',
 				from_entity_id: 'acc-1',
@@ -628,7 +618,7 @@ describe('applyOperation — reservation.set', () => {
 				desiredTotalMinor: 3000,
 			},
 			'local',
-			{ entities, transactions: [existing], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'reservation.set') throw new Error('wrong kind');
@@ -639,7 +629,7 @@ describe('applyOperation — reservation.set', () => {
 
 	test('is a null no-op when the target equals the current net', async () => {
 		const entities = await seedReservationEntities();
-		const existing = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({
 				id: 'resv-2',
 				from_entity_id: 'acc-1',
@@ -656,7 +646,7 @@ describe('applyOperation — reservation.set', () => {
 				desiredTotalMinor: 4000,
 			},
 			'local',
-			{ entities, transactions: [existing], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'reservation.set') throw new Error('wrong kind');
@@ -674,7 +664,7 @@ describe('applyOperation — reservation.set', () => {
 					desiredTotalMinor: 100,
 				},
 				'local',
-				{ entities: [], transactions: [], recurrenceTemplates: [] }
+				{ entities: [], recurrenceTemplates: [] }
 			)
 		).rejects.toThrow('Cannot reserve with non-existent entities');
 	});
@@ -700,7 +690,7 @@ describe('applyOperation — recurrence.exclude', () => {
 		const result = await applyOperation(
 			{ kind: 'recurrence.exclude', seriesId: template.id, timestamp: 1702600000000 },
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		expect(result.kind).toBe('recurrence.exclude');
@@ -726,7 +716,6 @@ describe('applyOperation — recurrence.create', () => {
 
 		const result = await applyOperation({ kind: 'recurrence.create', template }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -748,7 +737,6 @@ describe('applyOperation — recurrence.create', () => {
 		expect(
 			applyOperation({ kind: 'recurrence.create', template }, 'local', {
 				entities: [],
-				transactions: [],
 				recurrenceTemplates: [],
 			})
 		).rejects.toThrow(TransactionValidationError);
@@ -771,20 +759,20 @@ describe('applyOperation — recurrence.update_future', () => {
 			rule: { type: 'monthly' },
 		});
 		await db.createRecurrenceTemplate(template);
-		const past = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({ id: 'occ-past', series_id: template.id, timestamp: 1697000000000 })
 		);
-		const anchor = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({ id: 'occ-anchor', series_id: template.id, timestamp: 1700000000000 })
 		);
-		const future = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({ id: 'occ-future', series_id: template.id, timestamp: 1702600000000 })
 		);
-		return { entities, template, past, anchor, future };
+		return { entities, template };
 	}
 
 	test('updates the template and rows from the anchor onward; past rows untouched', async () => {
-		const { entities, template, past, anchor, future } = await seedSeries();
+		const { entities, template } = await seedSeries();
 		const fullTemplate = { ...template, exclusions: [] };
 
 		const result = await applyOperation(
@@ -796,7 +784,6 @@ describe('applyOperation — recurrence.update_future', () => {
 			'local',
 			{
 				entities,
-				transactions: [past, anchor, future],
 				recurrenceTemplates: [fullTemplate],
 			}
 		);
@@ -812,7 +799,7 @@ describe('applyOperation — recurrence.update_future', () => {
 	});
 
 	test('orphaned series (template gone) still updates the rows, template null', async () => {
-		const { entities, past, anchor, future } = await seedSeries();
+		const { entities } = await seedSeries();
 
 		const result = await applyOperation(
 			{
@@ -823,7 +810,6 @@ describe('applyOperation — recurrence.update_future', () => {
 			'local',
 			{
 				entities,
-				transactions: [past, anchor, future],
 				recurrenceTemplates: [], // template not in ctx → treated as orphan
 			}
 		);
@@ -839,7 +825,7 @@ describe('applyOperation — recurrence.update_future', () => {
 		const result = await applyOperation(
 			{ kind: 'recurrence.update_future', anchorId: 'missing', updates: { note: 'x' } },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'recurrence.update_future') throw new Error('wrong kind');
@@ -883,7 +869,7 @@ describe('applyOperation — recurrence.delete_future', () => {
 				fromTimestamp: anchor.timestamp,
 			},
 			'local',
-			{ entities, transactions: [past, anchor], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
@@ -896,7 +882,7 @@ describe('applyOperation — recurrence.delete_future', () => {
 	});
 
 	test('soft-deletes the template when nothing remains', async () => {
-		const { entities, past, anchor } = await seedSeries();
+		const { entities, past } = await seedSeries();
 
 		const result = await applyOperation(
 			{
@@ -905,33 +891,12 @@ describe('applyOperation — recurrence.delete_future', () => {
 				fromTimestamp: past.timestamp,
 			},
 			'local',
-			{ entities, transactions: [past, anchor], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
 		expect(result.template?.is_deleted).toBe(true);
 		expect(await db.getAllTransactions()).toHaveLength(0);
-	});
-
-	// KII-198: the store's transactions can be the partial phase-1 snapshot
-	// (KII-144). The surviving occurrence lives only in the DB here, so the
-	// template must be end-dated, not soft-deleted.
-	test('derives the surviving occurrences from the DB, not the in-memory snapshot', async () => {
-		const { entities, past, anchor } = await seedSeries();
-
-		const result = await applyOperation(
-			{
-				kind: 'recurrence.delete_future',
-				seriesId: past.series_id!,
-				fromTimestamp: anchor.timestamp,
-			},
-			'local',
-			{ entities, transactions: [anchor], recurrenceTemplates: [] }
-		);
-
-		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
-		expect(result.template?.end_date).toBe(past.timestamp);
-		expect(result.template?.is_deleted).toBe(false);
 	});
 });
 
@@ -951,10 +916,10 @@ describe('applyOperation — recurrence.deactivate', () => {
 			rule: { type: 'monthly' },
 		});
 		await db.createRecurrenceTemplate(template);
-		const past = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({ id: 'deact-past', series_id: template.id, timestamp: 1697000000000 })
 		);
-		const future = await db.createTransaction(
+		await db.createTransaction(
 			makeTx({ id: 'deact-future', series_id: template.id, timestamp: 1700000000000 })
 		);
 
@@ -965,7 +930,7 @@ describe('applyOperation — recurrence.deactivate', () => {
 				fromTimestamp: 1699000000000,
 			},
 			'local',
-			{ entities, transactions: [past, future], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'recurrence.deactivate') throw new Error('wrong kind');
@@ -1003,7 +968,6 @@ describe('applyOperation — market_value.*', () => {
 
 		const result = await applyOperation({ kind: 'market_value.create', snapshot }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -1019,7 +983,7 @@ describe('applyOperation — market_value.*', () => {
 		const result = await applyOperation(
 			{ kind: 'market_value.update', id: 'mv-op-1', updates: { amount_minor: 300000 } },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 		if (result.kind !== 'market_value.update') throw new Error('wrong kind');
 		expect(result.updated?.amount_minor).toBe(300000);
@@ -1027,7 +991,7 @@ describe('applyOperation — market_value.*', () => {
 		const missing = await applyOperation(
 			{ kind: 'market_value.update', id: 'ghost', updates: { amount_minor: 1 } },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 		if (missing.kind !== 'market_value.update') throw new Error('wrong kind');
 		expect(missing.updated).toBeNull();
@@ -1040,14 +1004,12 @@ describe('applyOperation — market_value.*', () => {
 
 		await applyOperation({ kind: 'market_value.delete', id: 'mv-op-1' }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 		expect((await db.getMarketValueSnapshots('acc-1')).map((s) => s.id)).toEqual(['mv-op-2']);
 
 		await applyOperation({ kind: 'market_value.delete_all', entityId: 'acc-1' }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 		expect(await db.getMarketValueSnapshots('acc-1')).toHaveLength(0);
@@ -1084,7 +1046,7 @@ describe('applyOperation — import.replace_all', () => {
 				marketValueSnapshots: [],
 			},
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'import.replace_all') throw new Error('wrong kind');
@@ -1117,7 +1079,7 @@ describe('applyOperation — import.replace_all', () => {
 				marketValueSnapshots: [],
 			},
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'import.replace_all') throw new Error('wrong kind');
@@ -1147,7 +1109,7 @@ describe('applyOperation — import.replace_all', () => {
 				marketValueSnapshots: [],
 			},
 			'local',
-			{ entities: [], transactions: [], recurrenceTemplates: [] }
+			{ entities: [], recurrenceTemplates: [] }
 		);
 
 		const all = await db.getAllTransactions();
@@ -1167,7 +1129,6 @@ describe('applyOperation — currency.set_all', () => {
 		const entities = await seedEntities();
 		await applyOperation({ kind: 'transaction.create', transaction: makeTx() }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -1176,7 +1137,6 @@ describe('applyOperation — currency.set_all', () => {
 			'local',
 			{
 				entities,
-				transactions: [],
 				recurrenceTemplates: [],
 			}
 		);
@@ -1213,7 +1173,6 @@ describe('applyOperation — currency.set_all', () => {
 		});
 		await applyOperation({ kind: 'recurrence.create', template }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 
@@ -1222,7 +1181,6 @@ describe('applyOperation — currency.set_all', () => {
 			'local',
 			{
 				entities,
-				transactions: [],
 				recurrenceTemplates: [template],
 			}
 		);
@@ -1246,7 +1204,7 @@ describe('applyOperation — currency.set_all', () => {
 				},
 			},
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [] }
+			{ entities, recurrenceTemplates: [] }
 		);
 
 		const result = await applyOperation(
@@ -1254,7 +1212,6 @@ describe('applyOperation — currency.set_all', () => {
 			'local',
 			{
 				entities,
-				transactions: [],
 				recurrenceTemplates: [],
 			}
 		);
@@ -1266,7 +1223,7 @@ describe('applyOperation — currency.set_all', () => {
 
 	test('is idempotent — applying the same currency twice is a no-op', async () => {
 		const entities = await seedEntities();
-		const ctx = { entities, transactions: [], recurrenceTemplates: [] };
+		const ctx = { entities, recurrenceTemplates: [] };
 
 		await applyOperation({ kind: 'currency.set_all', currency: 'SEK' }, 'local', ctx);
 		const second = await applyOperation(
@@ -1290,7 +1247,6 @@ describe('applyOperation — currency.set_all', () => {
 			'local',
 			{
 				entities,
-				transactions: [],
 				recurrenceTemplates: [],
 			}
 		);
@@ -1312,13 +1268,12 @@ describe('applyOperation — currency.set_all', () => {
 		});
 		await applyOperation({ kind: 'recurrence.create', template }, 'local', {
 			entities,
-			transactions: [],
 			recurrenceTemplates: [],
 		});
 		await applyOperation(
 			{ kind: 'recurrence.exclude', seriesId: template.id, timestamp: 1700000000000 },
 			'local',
-			{ entities, transactions: [], recurrenceTemplates: [template] }
+			{ entities, recurrenceTemplates: [template] }
 		);
 
 		const result = await applyOperation(
@@ -1326,7 +1281,6 @@ describe('applyOperation — currency.set_all', () => {
 			'local',
 			{
 				entities,
-				transactions: [],
 				recurrenceTemplates: [template],
 			}
 		);
