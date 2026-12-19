@@ -30,7 +30,7 @@ export interface UseTransactionFlow {
 	open: (from: EntityWithBalance, to: EntityWithBalance) => void;
 	/**
 	 * Open the transaction modal in quickAdd mode with either endpoint
-	 * pre-filled. Used by bubble taps (KII-154), where only one side is known
+	 * pre-filled. Used by bubble taps, where only one side is known
 	 * and the user picks the other in the modal.
 	 */
 	openQuickAdd: (endpoints: {

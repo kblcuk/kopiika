@@ -8,7 +8,7 @@ type DrizzlePlan = InferSelectModel<typeof schema.plans>;
 type DrizzleTransaction = InferSelectModel<typeof schema.transactions>;
 
 // Convert Drizzle's null types to optional (undefined) for better TypeScript ergonomics
-// KII-132: the boolean fields below are made optional via `Omit + &`, which
+// The boolean fields below are made optional via `Omit + &`, which
 // forces `!== false` checks scattered throughout the codebase (e.g.
 // `utils/export.ts:33`). Default them at the DB read boundary instead and
 // keep these non-optional booleans on `Entity`.
@@ -68,8 +68,8 @@ export type Transaction = Omit<
 };
 
 /**
- * One (from, to, currency) SQL aggregate of pre-period confirmed history
- * (KII-144). Flows through the normal balance derivation as a synthetic
+ * One (from, to, currency) SQL aggregate of pre-period confirmed history.
+ * Flows through the normal balance derivation as a synthetic
  * Transaction so first paint gets exact balances without the full table.
  */
 export interface BalanceSeedGroup {
@@ -82,7 +82,7 @@ export interface BalanceSeedGroup {
 export type MarketValueSnapshot = {
 	id: string;
 	entity_id: string;
-	// KII-120: integer minor units (cents for EUR). Use toMinor/toMajor at the
+	// Integer minor units (cents for EUR). Use toMinor/toMajor at the
 	// UI boundary.
 	amount_minor: number;
 	currency: string;
@@ -113,7 +113,7 @@ export interface EntityDraft {
 	icon: string;
 	color: EntityColorKey | null;
 	isInvestment: boolean;
-	// KII-120: integer minor units (cents for EUR). `null` if the user left
+	// Integer minor units (cents for EUR). `null` if the user left
 	// the planned-amount input empty.
 	plannedAmountMinor: number | null;
 }
@@ -123,7 +123,7 @@ export interface EntityDraft {
 // Transaction actuals are still calculated per-month for income/categories.
 
 // Derived types for UI
-// KII-120: All monetary fields below are integer minor units. Use
+// All monetary fields below are integer minor units. Use
 // `formatAmount(value, currency)` for display.
 export interface EntityWithBalance extends Entity {
 	planned: number;
@@ -135,7 +135,7 @@ export interface EntityWithBalance extends Entity {
 	latestMarketValue?: number | null; // accounts only: latest market value snapshot
 }
 
-// KII-132: `getCurrentPeriod` / `getPeriodRange` are runtime helpers living in
+// `getCurrentPeriod` / `getPeriodRange` are runtime helpers living in
 // the types barrel. Move to `src/utils/period.ts` (or merge into `format.ts`)
 // so this file stays types-only.
 // Helper to get current period in YYYY-MM format

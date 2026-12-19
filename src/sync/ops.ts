@@ -2,7 +2,7 @@ import type { Entity, Transaction, Plan, MarketValueSnapshot } from '@/src/types
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 
 /**
- * Origin of an operation. Reserved for future use (KII-99): `inbound` ops will
+ * Origin of an operation. Reserved for future use: `inbound` ops will
  * be signature-verified and journaled differently from `local` ops. In this
  * no-op chokepoint phase it does not branch behaviour. Side effects
  * (notifications, badges) stay in the local store actions, so inbound ops —
@@ -12,7 +12,7 @@ export type OpSource = 'local' | 'inbound';
 
 /**
  * In-memory operation union. NOT yet a persisted wire format — only the shape
- * the chokepoint dispatches on. Covers all local mutation kinds as of KII-155:
+ * the chokepoint dispatches on. Covers all local mutation kinds:
  * transaction, entity, plan, reservation, recurrence, market_value, import, and
  * currency.
  */

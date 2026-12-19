@@ -1,5 +1,5 @@
 /**
- * The currencies offered by the picker (KII-155). Codes outside this list are
+ * The currencies offered by the picker. Codes outside this list are
  * still accepted as free text — `getCurrencySymbol` falls back to the raw code
  * and `Intl` supplies the decimal places — these are just the ones we name.
  */

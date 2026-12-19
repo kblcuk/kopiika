@@ -13,10 +13,9 @@ export interface UseBoardEditMode {
  * starting a transaction, and a drag reorders within its section instead of
  * moving money between sections.
  *
- * KII-148: this used to be four independent per-section toggles driven by a
- * pencil/checkmark pair on each section divider. Testers read those icons as
- * status indicators rather than buttons, so the control collapsed into a single
- * pencil in the summary header backed by the one boolean here — which is also
+ * One boolean for the whole board, toggled by a single pencil in the summary
+ * header, rather than per-section toggles: per-section pencil/checkmark icons on
+ * the dividers read as status indicators, not buttons. A single flag is also
  * what lets the whole screen tint while it's on.
  *
  * Deliberately component state, not store state: edit mode is a transient

@@ -1,5 +1,5 @@
 /**
- * Pie-chart slice palette (KII-108).
+ * Pie-chart slice palette.
  *
  * Curated 12-color palette spanning the hue wheel, assigned to slices by
  * `assignSliceColors()` in `src/utils/chart-slice-colors.ts`. Two low-chroma

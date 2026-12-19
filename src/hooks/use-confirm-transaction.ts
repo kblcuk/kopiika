@@ -7,17 +7,17 @@ import { earlyConfirmPrompt } from '@/src/utils/early-confirm';
 
 /**
  * The single confirm path, shared by the transaction row's Confirm pill and the
- * edit modal's "Confirm now" button (KII-159).
+ * edit modal's "Confirm now" button.
  *
  * A virtual occurrence is materialized first, so the normal id-based confirm can
  * operate on a real row. Confirming AHEAD of the scheduled date also rewrites the
  * date to today — the money moved today, and that is what the balances should
  * reflect. The row keeps its deterministic `${seriesId}:${civilDate}` id, so it
  * still occupies its original occurrence slot and the moved date can neither
- * resurrect nor duplicate the occurrence (KII-157).
+ * resurrect nor duplicate the occurrence.
  *
  * Confirmation never asks for a series scope: it applies to one occurrence by
- * construction (KII-106).
+ * construction.
  */
 export function useConfirmTransaction(): (transaction: Transaction) => Promise<void> {
 	const confirmTransaction = useStore((state) => state.confirmTransaction);

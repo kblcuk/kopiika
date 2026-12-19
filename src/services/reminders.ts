@@ -46,7 +46,7 @@ function resolveReminderPayloads(
  * `${fromName} → ${toName}: ${amount}`, so an amount edit, a currency change or
  * an entity rename all change what the user reads while leaving the entry
  * identity untouched. With an identity-only key those edits would sweep,
- * compare equal, and leave the OS holding the pre-edit text (KII-159).
+ * compare equal, and leave the OS holding the pre-edit text.
  *
  * Sorted defensively so the key describes the set, not the emission order.
  */
@@ -59,7 +59,7 @@ function reminderFingerprint(payloads: ReminderPayload[]): string | null {
 }
 
 /**
- * Cancel-and-reschedule sweep for transaction reminders (KII-159).
+ * Cancel-and-reschedule sweep for transaction reminders.
  *
  * Future recurring occurrences are virtual — they have no row to hang a
  * notification id on — so there is no per-occurrence bookkeeping to keep in
@@ -86,7 +86,7 @@ async function runSweep(
 	// emptied. If anything below throws, the stored key must not describe a
 	// schedule that no longer exists: a later sweep computing the same set would
 	// compare equal, return early, and leave the user with no reminders at all —
-	// silently, since the store's caller only warns (KII-159).
+	// silently, since the store's caller only warns.
 	await setScheduledReminderKey(null);
 	await cancelAllNotifications();
 
@@ -109,7 +109,7 @@ async function runSweep(
 }
 
 /**
- * Serializes sweeps (KII-159). `runSweep` is a read-modify-write over shared OS
+ * Serializes sweeps. `runSweep` is a read-modify-write over shared OS
  * state with five await points, and callers overlap in ordinary use: the
  * foreground listener fires `void backfillRecurringIfStale()` while the user can
  * already tap Confirm. Two interleaved sweeps clear the key, cancel each other's

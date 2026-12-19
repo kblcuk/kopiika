@@ -12,7 +12,7 @@ export type RecurrenceRule = RecurrenceRuleSimple;
 
 type DrizzleRecurrenceTemplate = InferSelectModel<typeof schema.recurrenceTemplates>;
 
-// KII-123: `exclusions` is no longer a column on `recurrence_templates` — it
+// `exclusions` is not a column on `recurrence_templates`: it
 // lives in the normalized `recurrence_exclusions` table. We still attach it
 // to the in-memory shape so consumers (backfill, occurrence generation,
 // CSV export) can treat a template as a self-contained unit. Hydration

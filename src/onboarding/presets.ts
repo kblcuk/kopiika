@@ -9,7 +9,7 @@ export interface PresetChip {
 	icon: string;
 	defaultSelected?: boolean;
 	// Authored as a major-unit number (e.g. 1500 = 1,500 in the app's currency);
-	// converted to integer minor units (KII-120) at `createPlansForEntities`.
+	// converted to integer minor units at `createPlansForEntities`.
 	suggestedPlan?: number;
 }
 

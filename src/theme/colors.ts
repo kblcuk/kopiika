@@ -16,7 +16,7 @@ export const colors = {
 		200: '#EBE3D5', // Subtle borders / dividers
 		300: '#D4C8B3', // Disabled states
 		warm: '#FFFBF5', // Icon on accent background, switch thumb
-		// KII-148: the board's background while edit mode is on. Solid rather than
+		// The board's background while edit mode is on. Solid rather than
 		// alpha so it can't stack on itself if something ever renders it twice.
 		//
 		// paper-50 pushed toward the terracotta accent — same hue (51°), a little

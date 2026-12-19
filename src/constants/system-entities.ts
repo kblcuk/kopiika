@@ -11,7 +11,7 @@ export const BALANCE_ADJUSTMENT_ENTITY_ID = '__system_balance_adjustment__';
  * This entity is used as the source/destination for balance correction
  * transactions.
  *
- * `currency` is required (KII-155): this row is re-created on any hydration
+ * `currency` is required: this row is re-created on any hydration
  * where it is missing, so defaulting it to EUR would reintroduce a stale
  * EUR row into a board the user has set to something else.
  */

@@ -49,7 +49,7 @@ describe('applyOperation — import.replace_all', () => {
 		expect(all.find((t) => t.id === 'imp-tx')).toBeDefined();
 	});
 
-	test('preserves split_id on restored transactions (KII-146)', async () => {
+	test('preserves split_id on restored transactions', async () => {
 		// A CSV restore must not silently un-split a split. This handler has its
 		// own inline insert with an explicit column list; omitting `split_id`
 		// there writes NULL, and migration 0024 cannot recover it (it runs at
@@ -80,7 +80,7 @@ describe('applyOperation — import.replace_all', () => {
 		expect(all.find((t) => t.id === 'solo')?.split_id ?? null).toBeNull();
 	});
 
-	test('defaults a missing is_confirmed like the other insert sites (KII-175)', async () => {
+	test('defaults a missing is_confirmed like the other insert sites', async () => {
 		// Explicit values win; a missing flag falls back to `defaultIsConfirmed`,
 		// not a blanket `true` that would confirm a row dated a later day.
 		const nextWeek = Date.now() + 7 * 86_400_000;

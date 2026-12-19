@@ -26,7 +26,7 @@ const REMEASURE_THROTTLE_MS = 100;
 
 export function useDragAutoScroll(
 	// Which of the 4 section ScrollViews are currently mounted. A deferred section
-	// (KII-144 progressive mount) renders a skeleton first, so its ref isn't
+	// (progressive mount) renders a skeleton first, so its ref isn't
 	// attached yet; binding useScrollOffset to an unattached ref logs a
 	// "not initialized" warning. Passing `undefined` for inactive sections makes
 	// useScrollOffset a no-op until the ref attaches, then it re-binds reactively
@@ -42,7 +42,7 @@ export function useDragAutoScroll(
 	const layoutHeight = useSharedValue(0);
 
 	// --- Section (horizontal) scroll ---
-	// KII-132: there are exactly 4 hard-coded sections via parallel SharedValue
+	// There are exactly 4 hard-coded sections via parallel SharedValue
 	// declarations and switch/case dispatch — abstracting was rejected by the
 	// 2026-05-16 audit (worklets can't index SharedValues dynamically). If a
 	// 5th section is ever added, every `switch`/parallel-array below needs
@@ -87,7 +87,7 @@ export function useDragAutoScroll(
 	const dragSourceIndex = useSharedValue(-1);
 	const remeasurePending = useSharedValue(false);
 
-	// KII-132: `Dimensions.get('window')` is captured once at hook init — stale
+	// `Dimensions.get('window')` is captured once at hook init — stale
 	// across iPad split-view resizes and orientation changes. Switch to
 	// `useWindowDimensions()` so the values stay live.
 	const screenHeight = Dimensions.get('window').height;

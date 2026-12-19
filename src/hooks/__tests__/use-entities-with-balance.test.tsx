@@ -49,7 +49,7 @@ const seed = buildBalanceSeed(
 	Date.now() - 30 * 86_400_000
 );
 
-describe('useEntitiesWithBalance with a balance seed (KII-144)', () => {
+describe('useEntitiesWithBalance with a balance seed', () => {
 	beforeEach(() => {
 		useStore.setState({
 			entities: [account, category],

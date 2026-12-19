@@ -40,7 +40,7 @@ describe('ENTITY_COLOR_PALETTE', () => {
 //   2. Icon glyphs unreadable when the bubble sits on the cream paper surface
 //      (the picker's selected-state Check, the entity bubble icon, etc).
 //   3. Two palette entries that look "the same colour" at a glance — exactly
-//      the bug KII-107 describes (jade ≈ emerald, amethyst ≈ lilac).
+//      the jade ≈ emerald and amethyst ≈ lilac collisions.
 //   4. Per-type defaults whose semantic tints + icons drop below the WCAG
 //      non-text contrast floor.
 //
@@ -236,7 +236,7 @@ const NON_TEXT_CONTRAST_MIN = 3.0;
 //       pair sits at 12.14 (jade ↔ emerald), with 2.14 of headroom.
 // The old jade≈emerald and amethyst≈lilac collisions sit at ΔE2000 ≈ 3-5
 // (well below 10), so the test catches the exact regression class that
-// produced KII-107.
+// produced those collisions.
 const DELTA_E_MIN = 10;
 
 // ── Tests ────────────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@ import { isDue } from '@/src/utils/due';
 import { toCivilDate } from '@/src/utils/recurrence';
 import { deriveVirtualOccurrences } from '@/src/utils/recurrence-derivation';
 
-/** Local hour reminders fire on the occurrence's civil date (KII-159). */
+/** Local hour reminders fire on the occurrence's civil date. */
 export const REMINDER_HOUR = 9;
 
 /** iOS allows 64 pending notifications; keep headroom for anything else. */
@@ -37,8 +37,8 @@ export function reminderInstant(timestamp: number): number {
  * lives in `reminders.ts`.
  *
  * Sources: virtual occurrences derived from templates (future recurring
- * occurrences are never stored since KII-136, which is why a row-based scheduler
- * silently stopped covering them), plus real unconfirmed rows not yet due
+ * occurrences are never stored, so a row-based scheduler cannot cover them),
+ * plus real unconfirmed rows not yet due
  * (manually created future transactions).
  *
  * Both sources already exclude due occurrences — `deriveVirtualOccurrences`

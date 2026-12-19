@@ -93,7 +93,7 @@ describe('syncScheduledReminders', () => {
 	});
 
 	// The self-healing property: nothing cancels tx-1's reminder by id — it simply
-	// isn't in the next set, and the sweep rebuilds from scratch (KII-159).
+	// isn't in the next set, and the sweep rebuilds from scratch.
 	test('drops the reminder for an occurrence confirmed before its due day', async () => {
 		await syncScheduledReminders([], [tx({ id: 'tx-1' })], entities);
 		cancelAll.mockClear();
@@ -190,7 +190,7 @@ describe('syncScheduledReminders', () => {
 	// Confirm. Unserialized, the two runs lock-step through their awaits — B's
 	// cancel wipes the entries A already scheduled, then A schedules the rest on
 	// top of B's set, and B's fingerprint claims a clean schedule that never
-	// self-heals (KII-159).
+	// self-heals.
 	test('serializes overlapping sweeps instead of interleaving their native calls', async () => {
 		const calls: string[] = [];
 		cancelAll.mockImplementation(async () => {
@@ -263,7 +263,7 @@ describe('syncScheduledReminders', () => {
 		expect(schedule.mock.calls[0]![0]).toMatchObject({ transactionId: 'after' });
 	});
 
-	// KII-159: the body is `${fromName} → ${toName}: ${amount}`, so content edits
+	// The body is `${fromName} → ${toName}: ${amount}`, so content edits
 	// have to invalidate the guard even though the entry identity is unchanged.
 	describe('content edits', () => {
 		test('reschedules when only the amount changed', async () => {

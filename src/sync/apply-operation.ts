@@ -20,8 +20,8 @@ import type { Op, OpResult, OpSource } from './ops';
  * state at apply time.
  *
  * Transactions are deliberately absent: until phase-2 hydration lands, the
- * store holds only part of the table (KII-144), so ops read the rows they
- * need from the DB instead (KII-179, KII-198).
+ * store holds only part of the table, so ops read the rows they
+ * need from the DB instead.
  */
 export interface ApplyContext {
 	entities: Entity[];
@@ -39,7 +39,7 @@ export async function applyOperation(
 	source: OpSource,
 	ctx: ApplyContext
 ): Promise<OpResult> {
-	// `source` is reserved for future signature-verify + journaling (KII-99).
+	// `source` is reserved for future signature-verify + journaling.
 	// No behavioural branch in the no-op phase.
 	void source;
 
@@ -134,7 +134,7 @@ export async function applyOperation(
 			}
 
 			// Intent semantics: the op carries the target total; the delta against
-			// the local view is computed at apply time (LWW on target, KII-96).
+			// the local view is computed at apply time (LWW on target).
 			const [reserved, released] = await Promise.all([
 				db.getTransactionsBetweenEntities(op.accountEntityId, op.savingEntityId),
 				db.getTransactionsBetweenEntities(op.savingEntityId, op.accountEntityId),
@@ -270,7 +270,7 @@ export async function applyOperation(
 			return { kind: 'market_value.delete_all' };
 		}
 		case 'currency.set_all': {
-			// KII-155: single app-wide currency. Relabels every row that carries a
+			// Single app-wide currency. Relabels every row that carries a
 			// currency; deliberately does NOT touch amount_minor — €10.50 stored as
 			// 1050 becomes ¥1,050, not ¥10. Rescaling would need rounding when the
 			// target has fewer decimals, which can break split-leg and reservation
@@ -330,7 +330,7 @@ export async function applyOperation(
 			const now = Date.now();
 			drizzleDb.transaction((tx) => {
 				// Delete in FK-safe order: snapshots → transactions → exclusions →
-				// recurrenceTemplates → plans → entities (KII-123 added exclusions).
+				// recurrenceTemplates → plans → entities.
 				tx.delete(schema.marketValueSnapshots).run();
 				tx.delete(schema.transactions).run();
 				tx.delete(schema.recurrenceExclusions).run();
@@ -388,7 +388,7 @@ export async function applyOperation(
 							updated_at: template.updated_at ?? template.created_at,
 						})
 						.run();
-					// KII-123: write exclusions into the normalized table. We do this
+					// Write exclusions into the normalized table. We do this
 					// inside the FK-safe insert window (templates already inserted in
 					// the loop above, so each exclusion's FK target exists).
 					for (const ts of template.exclusions ?? []) {
