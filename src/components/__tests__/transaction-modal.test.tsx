@@ -463,7 +463,7 @@ describe('TransactionModal', () => {
 			});
 		});
 
-		it('evaluates arithmetic expression on save (KII-44)', async () => {
+		it('evaluates arithmetic expression on save', async () => {
 			const batchSpy = jest.fn();
 			useStore.setState({ createTransactionBatch: batchSpy });
 
@@ -631,7 +631,7 @@ describe('TransactionModal', () => {
 				currency: 'USD',
 				row: 0,
 				position: 0,
-				// KII-120: minor units.
+				// Minor units.
 				actual: 50000,
 				planned: 300000,
 				remaining: 250000,
@@ -699,7 +699,7 @@ describe('TransactionModal', () => {
 				currency: 'USD',
 				row: 0,
 				position: 0,
-				// KII-120: minor units.
+				// Minor units.
 				actual: 50000,
 				planned: 300000,
 				remaining: 250000,
@@ -827,7 +827,7 @@ describe('TransactionModal', () => {
 				currency: 'USD',
 				row: 0,
 				position: 0,
-				// KII-120: minor units.
+				// Minor units.
 				actual: 50000,
 				planned: 300000,
 				remaining: 250000,
@@ -1079,7 +1079,7 @@ describe('TransactionModal', () => {
 			fireEvent.press(getByTestId('split-toggle-button'));
 			fireEvent.changeText(getByTestId('split-amount-1'), '18.3');
 
-			// KII-120: anchor is 8170 minor (€81.70). Assert via formatAmount so
+			// Anchor is 8170 minor (€81.70). Assert via formatAmount so
 			// the test stays locale-agnostic about the decimal separator.
 			expect(queryByText(formatAmount(8170, 'USD'))).toBeTruthy();
 			// And NOT the raw Number.toString form that bypassed the formatter.
@@ -1171,7 +1171,7 @@ describe('TransactionModal', () => {
 			fireEvent.press(getByTestId('split-add-button'));
 			fireEvent.press(getByTestId('split-remaining-chip-2'));
 
-			// KII-120: anchor is 8170 minor (€81.70 remaining). Production fills the
+			// Anchor is 8170 minor (€81.70 remaining). Production fills the
 			// chip via formatAmountForInput(8170, currency).
 			expect(getByTestId('split-amount-2').props.value).toBe(
 				formatAmountForInput(8170, 'USD')
@@ -1412,7 +1412,7 @@ describe('TransactionModal', () => {
 			fireEvent.press(getByTestId('transaction-save-button'));
 
 			await waitFor(() => {
-				// One atomic batch call containing both split rows (KII-116).
+				// One atomic batch call containing both split rows.
 				expect(batchSpy).toHaveBeenCalledTimes(1);
 				const batch = batchSpy.mock.calls[0][0] as unknown[];
 				expect(batch).toHaveLength(2);
@@ -1724,7 +1724,7 @@ describe('TransactionModal', () => {
 
 	// The scope ("this one" / "all future") is chosen once, when the occurrence is
 	// opened for editing, and arrives here as `seriesScope`. Deleting must reuse it
-	// instead of asking again (KII-158) — but still confirm, since delete is
+	// instead of asking again, but still confirm, since delete is
 	// destructive.
 	describe('Delete Button — recurring occurrence', () => {
 		const seriesTransaction = {
@@ -1908,8 +1908,8 @@ describe('TransactionModal', () => {
 	});
 
 	// The button routes through the same useConfirmTransaction flow as the
-	// History row's Confirm pill (KII-159); it must not duplicate that logic.
-	describe('Confirm Now (KII-159)', () => {
+	// History row's Confirm pill; it must not duplicate that logic.
+	describe('Confirm Now', () => {
 		const baseTransaction = {
 			id: 'txn-confirm-1',
 			from_entity_id: 'account-1',
@@ -1931,7 +1931,7 @@ describe('TransactionModal', () => {
 				/>
 			);
 
-		it('offers Confirm now when editing an unconfirmed transaction (KII-159)', () => {
+		it('offers Confirm now when editing an unconfirmed transaction', () => {
 			const { getByTestId } = renderModal({
 				existingTransaction: {
 					...baseTransaction,
@@ -1956,7 +1956,7 @@ describe('TransactionModal', () => {
 			// the hook takes its no-dialog path straight to confirmTransaction. Route
 			// the store call through a resolved spy (the mocked SQLite layer throws
 			// for unconfigured queries) and assert the flow reaches it with the
-			// right id — the ordering alone doesn't prove the wiring (KII-159).
+			// right id — the ordering alone doesn't prove the wiring.
 			const onClose = jest.fn();
 			const confirmTransactionSpy = jest.fn().mockResolvedValue(undefined);
 			const alertSpy = jest.spyOn(Alert, 'alert');
@@ -1973,7 +1973,7 @@ describe('TransactionModal', () => {
 			expect(confirmTransactionSpy).toHaveBeenCalledWith('txn-confirm-1');
 		});
 
-		// KII-159: the button sits in the same scroll region as the editable fields,
+		// The button sits in the same scroll region as the editable fields,
 		// so confirming `existingTransaction` (the prop) would silently throw away
 		// whatever the user just typed and record the stored values instead.
 		describe('pending edits', () => {
@@ -2409,7 +2409,7 @@ describe('TransactionModal', () => {
 			expect(callArgs.to_entity_id).toBeUndefined();
 		});
 
-		it('entity bubbles are tappable in new transaction mode (KII-80)', () => {
+		it('entity bubbles are tappable in new transaction mode', () => {
 			useStore.setState({
 				entities: [mockFromEntity, mockToEntity, account2, category2, incomeEntity],
 			});
@@ -2430,7 +2430,7 @@ describe('TransactionModal', () => {
 			expect(getByText('Select Source')).toBeTruthy();
 		});
 
-		it('saves DnD transaction with changed From entity (KII-80)', async () => {
+		it('saves DnD transaction with changed From entity', async () => {
 			const batchSpy = jest.fn();
 			useStore.setState({
 				createTransactionBatch: batchSpy,
@@ -2466,7 +2466,7 @@ describe('TransactionModal', () => {
 			});
 		});
 
-		it('saves DnD transaction with changed To entity (KII-80)', async () => {
+		it('saves DnD transaction with changed To entity', async () => {
 			const batchSpy = jest.fn();
 			useStore.setState({
 				createTransactionBatch: batchSpy,
@@ -2748,7 +2748,7 @@ describe('TransactionModal', () => {
 		});
 	});
 
-	describe('Default Account Pre-fill (KII-35)', () => {
+	describe('Default Account Pre-fill', () => {
 		const incomeEntity: Entity = {
 			id: 'income-1',
 			type: 'income',
@@ -2884,7 +2884,7 @@ describe('TransactionModal', () => {
 		});
 	});
 
-	describe('Savings Funding (KII-71)', () => {
+	describe('Savings Funding', () => {
 		const savingEntity: Entity = {
 			id: 'saving-1',
 			type: 'saving',
@@ -2962,7 +2962,7 @@ describe('TransactionModal', () => {
 			fireEvent.press(getByTestId('transaction-save-button'));
 
 			await waitFor(() => {
-				// Release sits in the same atomic batch as the main tx (KII-116).
+				// Release sits in the same atomic batch as the main tx.
 				expect(batchSpy).toHaveBeenCalledWith(
 					expect.arrayContaining([
 						expect.objectContaining({
@@ -3207,7 +3207,7 @@ describe('TransactionModal', () => {
 		});
 	});
 
-	// KII-161: the "+" mini-menu passes the kind it was opened for. A kind is a
+	// The "+" mini-menu passes the kind it was opened for. A kind is a
 	// pair of type filters plus a seed — the pickers never offer a pairing the
 	// transaction rules would reject anyway.
 	describe('Quick Add kinds', () => {

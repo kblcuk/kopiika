@@ -22,7 +22,7 @@ export function useSummary(): SummaryData {
 
 	return useMemo(() => {
 		// Use getEntitiesWithBalance for correct balance calculation (handles both in/out transactions)
-		// KII-144: accounts are all-time, so during the phase-2 hydration window
+		// Accounts are all-time, so during the phase-2 hydration window
 		// they must also see `balanceSeed` — the pre-period confirmed history
 		// collapsed into synthetic aggregate rows — or the headline balance
 		// undercounts by exactly that history until the background swap lands.

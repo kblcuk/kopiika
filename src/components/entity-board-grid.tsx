@@ -52,7 +52,7 @@ export interface EntityBoardGridProps {
 	onTap?: (entity: EntityWithBalance) => void;
 	/**
 	 * Called when a bubble is held in place and released without dragging.
-	 * KII-154: opens history filtered to that entity. Never fires in reorder mode.
+	 * Opens history filtered to that entity. Never fires in reorder mode.
 	 */
 	onLongPress?: (entity: EntityWithBalance) => void;
 	onAdd?: (type: EntityType) => void;
@@ -115,7 +115,7 @@ export function EntityBoardGrid({
 	}, []);
 	const isTransactionMode = dragBehavior === 'transaction';
 
-	// KII-152: a sparsely-filled section asks for fewer rows than its budget so
+	// A sparsely-filled section asks for fewer rows than its budget so
 	// the grid stops reserving height for rows nothing lands in. Every layout
 	// calculation below (drop zones, persisted order) keys off this, not maxRows.
 	const rows = resolveGridRows({ entityCount: entities.length, maxRows });
@@ -162,7 +162,7 @@ export function EntityBoardGrid({
 	const lastDropCheckTimeRef = useRef<number>(0);
 	const DROP_CHECK_THROTTLE_MS = 50;
 
-	// KII-154: long-press is detected across the drag lifecycle rather than with
+	// Long-press is detected across the drag lifecycle rather than with
 	// an RNGH LongPress, which would fire mid-drag. See long-press-armer.ts.
 	const armer = useMemo(
 		() =>
@@ -487,8 +487,7 @@ export function EntityBoardGrid({
 
 	return (
 		<View ref={sectionViewRef} className="overflow-visible" onLayout={measureSectionBounds}>
-			{/* Inset divider with section title. KII-148 took the per-section
-			    pencil/checkmark toggle out of here — edit mode is now one
+			{/* Inset divider with section title. Edit mode is not toggled per section: it is one
 			    board-wide control in the summary header. */}
 			<View className="flex-row items-center px-4">
 				<View className="h-px flex-1 bg-paper-300" />

@@ -54,7 +54,7 @@ describe('EntityDetailModal', () => {
 			icon: 'wallet',
 			row: 0,
 			position: 0,
-			// KII-120: minor units. $1,000.00 balance.
+			// Minor units. $1,000.00 balance.
 			actual: 100000,
 			planned: 0,
 			remaining: -100000,
@@ -385,12 +385,10 @@ describe('EntityDetailModal', () => {
 			});
 		});
 
-		it('displays minor-unit amounts cleanly (KII-120: float drift impossible)', () => {
-			// Pre-KII-120 this test guarded against `actual: 1000.1500000000091`
-			// (IEEE 754 drift) bleeding into the input as "1000.1500000000091".
-			// Post-migration, `actual` is an integer minor-unit count so the
-			// drift source is gone by construction — but the formatter still
-			// has to produce a clean major-unit string for input editing.
+		it('displays minor-unit amounts cleanly without float drift', () => {
+			// `actual` is an integer minor-unit count, so IEEE 754 drift such as
+			// `1000.1500000000091` cannot reach the input by construction — but the
+			// formatter still has to produce a clean major-unit string for input editing.
 			const entity = {
 				...mockAccountEntity,
 				actual: 100015, // $1,000.15 in minor units

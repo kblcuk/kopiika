@@ -81,7 +81,7 @@ describe('ReservationModal', () => {
 		fireEvent.press(getByTestId('reservation-submit-button'));
 
 		await waitFor(() => {
-			// €250 typed → 25000 minor units (KII-120).
+			// €250 typed → 25000 minor units.
 			expect(reserveToSaving).toHaveBeenCalledWith('account-1', 'saving-1', 25000);
 			expect(mockOnClose).toHaveBeenCalled();
 		});

@@ -457,7 +457,7 @@ describe('useSummary', () => {
 		expect(result.current.remaining).toBe(0);
 	});
 
-	it('should include balanceSeed pre-period history in the balance during the phase-2 hydration window (KII-144)', () => {
+	it('should include balanceSeed pre-period history in the balance during the phase-2 hydration window', () => {
 		// Full-history equivalent: everything as real rows, no seed involved.
 		const oldIncomeToAccount: Transaction = {
 			id: 'tx-old',
@@ -511,7 +511,7 @@ describe('useSummary', () => {
 	});
 });
 
-describe('SummaryHeader (KII-166: currency-threading tripwire)', () => {
+describe('SummaryHeader currency-threading tripwire', () => {
 	beforeEach(() => {
 		useStore.setState({
 			entities: [],
@@ -597,14 +597,14 @@ describe('SummaryHeader (KII-166: currency-threading tripwire)', () => {
 		expect(getByText('30,000')).toBeTruthy();
 
 		// Guard: none of these should ever render at 2-decimal precision, which is
-		// what the original KII-155 bug (and a future regression) would produce.
+		// what a currency-threading regression would produce.
 		expect(queryByText('1,300.00')).toBeNull();
 		expect(queryByText('200.00')).toBeNull();
 		expect(queryByText('300.00')).toBeNull();
 	});
 });
 
-describe('SummaryHeader board edit toggle (KII-148)', () => {
+describe('SummaryHeader board edit toggle', () => {
 	beforeEach(() => {
 		useStore.setState({
 			entities: [],
@@ -652,11 +652,11 @@ describe('SummaryHeader board edit toggle (KII-148)', () => {
 		});
 	});
 
-	// KII-148 follow-up: the edit pencil landed next to the income chevron with
-	// 24pt boxes and 8pt of hitSlop each, separated by an 8pt gap — so each one's
-	// slop reached all the way across into the other's, leaving a strip where both
-	// hit boxes were live and RN's back-to-front order silently picked the winner.
-	// These two assertions are the geometry that stops that recurring.
+	// The edit pencil sits next to the income chevron. With 24pt boxes, 8pt of
+	// hitSlop each and an 8pt gap, each one's slop would reach across into the
+	// other's, leaving a strip where both hit boxes are live and RN's back-to-front
+	// order silently picks the winner. These two assertions pin the geometry that
+	// keeps the hit regions apart.
 	const flatStyle = (style: unknown): Record<string, number> =>
 		Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 

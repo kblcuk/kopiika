@@ -1,6 +1,6 @@
 import { resolveGridRows } from '@/src/components/entity-grid-layout';
 
-// KII-152: a horizontal Sortable.Grid reserves `rows * (rowHeight + rowGap)`
+// A horizontal Sortable.Grid reserves `rows * (rowHeight + rowGap)`
 // regardless of how many items it holds, so a sparsely-filled section has to ask
 // for fewer rows or it leaves a dead band under the last bubble.
 describe('resolveGridRows', () => {

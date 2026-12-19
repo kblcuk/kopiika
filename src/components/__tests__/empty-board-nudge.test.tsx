@@ -29,8 +29,8 @@ describe('EmptyBoardNudge', () => {
 		expect(await findByText(/tap a category to record a spend/i)).toBeTruthy();
 	});
 
-	// KII-148: the board-edit pencil moved to the summary header, and nothing in
-	// onboarding pointed at it. This nudge is the first screen a user sees with
+	// The board-edit pencil lives in the summary header, and nothing else in
+	// onboarding points at it. This nudge is the first screen a user sees with
 	// entities but no history, so it's where the mode gets introduced.
 	it('points at the header pencil for rearranging, once entities exist', async () => {
 		const { findByText } = render(

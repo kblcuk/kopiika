@@ -153,10 +153,10 @@ describe('DatabaseProvider', () => {
 		});
 	});
 
-	// KII-159: future recurring occurrences are virtual, so there is no row whose
+	// Future recurring occurrences are virtual, so there is no row whose
 	// notification id could survive a restart — the pending set has to be rebuilt
 	// from state on launch.
-	describe('startup reminder sweep (KII-159)', () => {
+	describe('startup reminder sweep', () => {
 		beforeEach(() => {
 			jest.useFakeTimers();
 		});
@@ -203,11 +203,11 @@ describe('DatabaseProvider', () => {
 		});
 	});
 
-	// KII-159: derivation stops deriving today's occurrence virtually the moment
+	// Derivation stops deriving today's occurrence virtually the moment
 	// the civil day rolls over, so a warm process left open across local
 	// midnight needs its own trigger to materialize it — the AppState listener
 	// above only fires on a foreground transition.
-	describe('midnight backfill timer (KII-159)', () => {
+	describe('midnight backfill timer', () => {
 		beforeEach(() => {
 			jest.useFakeTimers();
 		});

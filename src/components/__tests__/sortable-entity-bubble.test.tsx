@@ -88,7 +88,7 @@ describe('SortableEntityBubble', () => {
 		icon: 'shield',
 		row: 0,
 		position: 0,
-		// KII-120: minor units (EUR cents).
+		// Minor units (EUR cents).
 		actual: 120000,
 		planned: 500000,
 		remaining: 380000,
@@ -128,7 +128,7 @@ describe('SortableEntityBubble', () => {
 			icon: 'briefcase',
 			row: 0,
 			position: 0,
-			// KII-120: minor units.
+			// Minor units.
 			actual: 300000,
 			planned: 500000,
 			remaining: 200000,
@@ -196,7 +196,7 @@ describe('SortableEntityBubble', () => {
 			icon: 'wallet',
 			row: 0,
 			position: 0,
-			// KII-120: minor units.
+			// Minor units.
 			actual: 380000,
 			planned: 0,
 			remaining: -380000,
@@ -236,7 +236,7 @@ describe('SortableEntityBubble', () => {
 			icon: 'trending-up',
 			row: 0,
 			position: 0,
-			// KII-120: minor units.
+			// Minor units.
 			actual: 500000,
 			planned: 0,
 			remaining: -500000,
@@ -274,7 +274,7 @@ describe('SortableEntityBubble', () => {
 		});
 	});
 
-	describe('Currency threading (KII-166 tripwire)', () => {
+	describe('Currency threading tripwire', () => {
 		// Every other fixture in this file is EUR, so a display site that
 		// regresses to a hardcoded/wrong currency would still pass every other
 		// test here. JPY's zero decimal places make the bug visible: the same

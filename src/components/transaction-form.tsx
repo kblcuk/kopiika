@@ -113,7 +113,7 @@ export interface TransactionFormProps {
 	/** Opens in quick-add mode: entity pickers shown upfront, no drag required */
 	quickAdd?: boolean;
 	/**
-	 * Which "+" mini-menu row opened this form (KII-161). Narrows both pickers
+	 * Which "+" mini-menu row opened this form. Narrows both pickers
 	 * to that flow's entity types and seeds whatever the board makes
 	 * unambiguous. Without it quick-add stays unfiltered, as it was before the
 	 * menu existed.
@@ -154,15 +154,15 @@ export function TransactionForm({
 	const [isSplitMode, setIsSplitMode] = useState(false);
 	const [splits, setSplits] = useState<SplitRow[]>([]);
 	const [activeSplitIndex, setActiveSplitIndex] = useState<number | null>(null);
-	// Snapshot of amount when split mode was entered (integer minor units,
-	// KII-120) — drives the anchor calculation
+	// Snapshot of amount when split mode was entered (integer minor units)
+	// — drives the anchor calculation
 	const [splitTotalMinor, setSplitTotalMinor] = useState(0);
 	// Raw input string while editing splitTotal — preserves trailing/leading
 	// separators that the numeric `splitTotal` cannot round-trip (e.g. "5.").
 	const [splitTotalDraft, setSplitTotalDraft] = useState('');
 
 	// Savings funding — portion of typed amount sourced from savings reservations
-	// (integer minor units, KII-120)
+	// (integer minor units)
 	const [totalFundedMinor, setTotalFundedMinor] = useState(0);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const inputRef = useRef<TextInputInstance>(null);
@@ -248,7 +248,7 @@ export function TransactionForm({
 		return getValidFromEntities(entities, selectedToEntity, currency);
 	}, [selectedToEntity, entities, currency]);
 
-	// The mini-menu row this form was opened for, if any (KII-161).
+	// The mini-menu row this form was opened for, if any.
 	const kindSpec = useMemo(
 		() => (quickAddKind ? getQuickAddKind(quickAddKind) : null),
 		[quickAddKind]
@@ -287,8 +287,8 @@ export function TransactionForm({
 		return getValidToEntities(entities, source, currency);
 	}, [selectedFromEntity, fromEntity, entities, currency]);
 
-	// Anchor = typed total - sum of all non-anchor splits (integer minor units,
-	// KII-120). Row 0 is always the anchor; its amount field in state is ignored.
+	// Anchor = typed total - sum of all non-anchor splits (integer minor units).
+	// Row 0 is always the anchor; its amount field in state is ignored.
 	const anchorAmountMinor = useMemo(() => {
 		if (!isSplitMode) return 0;
 		const otherSum = splits.slice(1).reduce((sum, s) => {
@@ -382,7 +382,7 @@ export function TransactionForm({
 			// which follows the selected source unless editing pins it. Using the
 			// render-time `currency` instead would judge the destination against
 			// the previous source, and a seeded destination can now outlive an
-			// empty source (KII-161), where that fell back to the app currency.
+			// empty source, where that fell back to the app currency.
 			const nextCurrency = existingTransaction?.currency ?? entity.currency;
 			const validTos = getValidToEntities(entities, entity, nextCurrency, entity.id);
 			if (!validTos.some((e) => e.id === selectedToId)) {
@@ -559,7 +559,7 @@ export function TransactionForm({
 			};
 			if (seriesScope) {
 				// Scope was already chosen when this occurrence was opened for
-				// editing — confirm, but don't ask the same question twice (KII-158).
+				// editing — confirm, but don't ask the same question twice.
 				showSeriesDeleteConfirm(seriesScope, () => deleteWithScope(seriesScope));
 			} else {
 				// No scope picked up front (e.g. the refund picker opens the modal
@@ -636,7 +636,7 @@ export function TransactionForm({
 
 	// Resolves to `true` only when the edit was persisted and the modal closed.
 	// "Confirm now" chains off that: a failed or rejected save must not go on to
-	// confirm (KII-159).
+	// confirm.
 	const handleSubmit = async (): Promise<boolean> => {
 		if (submitting.current || !active.current) return false;
 		const version = openingVersion.current;
@@ -676,7 +676,7 @@ export function TransactionForm({
 					note: note.trim() || undefined,
 					splitTotalMinor,
 					splits: splits.map((s) => ({ toEntityId: s.toEntityId, amount: s.amount })),
-					// KII-146: re-splitting a row that is already a split leg keeps the
+					// Re-splitting a row that is already a split leg keeps the
 					// parent's group — the sub-legs still sum into the same original
 					// bank charge, so reconciliation must still fold them into it.
 					splitId: existingTransaction.split_id ?? undefined,
@@ -716,7 +716,7 @@ export function TransactionForm({
 				});
 
 				// All split rows + their savings releases commit atomically: either
-				// every row persists or none do (KII-116). Without this, a mid-loop
+				// every row persists or none do. Without this, a mid-loop
 				// failure would leave orphaned partial-split transactions.
 				await createTransactionBatch([...txns, ...splitReleases]);
 
@@ -803,7 +803,7 @@ export function TransactionForm({
 						timestamp,
 						funded: fundingRef.current?.getFundedReservations() ?? [],
 					});
-					// Main tx + funding releases commit atomically (KII-116).
+					// Main tx + funding releases commit atomically.
 					await createTransactionBatch([mainTx, ...releases]);
 				}
 			} else {
@@ -850,7 +850,7 @@ export function TransactionForm({
 	// ── Confirm now ───────────────────────────────────────────────────────────
 
 	/**
-	 * KII-159: a scheduled charge can land before its date. Pending form edits are
+	 * A scheduled charge can land before its date. Pending form edits are
 	 * saved through the normal submit path FIRST — the button sits in the same
 	 * scroll region as the editable fields, so confirming the stored values would
 	 * silently discard whatever the user just typed. The button is gated on the
@@ -889,7 +889,7 @@ export function TransactionForm({
 			// Alert; when it fails the modal stays open with the edits intact and
 			// there is nothing to confirm. A series edit routes through
 			// `updateTransactionWithScope` with the scope chosen when the occurrence
-			// was opened, so nothing re-prompts here (KII-158).
+			// was opened, so nothing re-prompts here.
 			if (!(await handleSubmit())) return;
 			// Confirm the SAVED row, never the prop this modal was opened with: the
 			// flow reads the timestamp to decide whether this is an early confirm,

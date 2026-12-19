@@ -66,7 +66,7 @@ interface QuickAddMenuProps {
 }
 
 /**
- * The quick-add mini-menu (KII-161): a popup anchored above the "+" tab
+ * The quick-add mini-menu: a popup anchored above the "+" tab
  * button listing what you can add. Each row opens the same quick-add form,
  * pre-filled for that kind — see `quick-add-kinds.ts`.
  */

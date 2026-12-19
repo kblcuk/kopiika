@@ -9,7 +9,7 @@ import { formatAmount } from '@/src/utils/format';
 /**
  * Horizontal gap between the two header toggles, in points.
  *
- * KII-148: these two controls sit side by side in a corner with very little
+ * These two controls sit side by side in a corner with very little
  * room, so their geometry is spelled out here rather than left to utility
  * classes — the invariant that matters (their hit regions must not overlap)
  * is a relationship between this gap and the facing `hitSlop` edges, and it
@@ -38,7 +38,7 @@ export interface SummaryHeaderViewProps {
 	editDisabled?: boolean;
 	currency: string;
 	onToggleIncome?: () => void;
-	/** KII-148: whether the board is in edit mode, for the pencil's on-state. */
+	/** Whether the board is in edit mode, for the pencil's on-state. */
 	editMode: boolean;
 	/**
 	 * Flips the whole board in and out of edit mode. Required: the pencil is
@@ -96,10 +96,8 @@ export function SummaryHeaderView({
 						)}
 					</Pressable>
 
-					{/* KII-148: board-wide edit mode. Testers read the old per-section
-					    pencil/checkmark pair as a status indicator, so the action moved
-					    here — one control, always in the same corner, wearing a filled
-					    circle while it's on. `accessibilityState.selected` carries that
+					{/* Board-wide edit mode: one control, always in the same corner, wearing
+					    a filled circle while it's on. `accessibilityState.selected` carries that
 					    on-state for screen readers (and for tests, since the pill is a
 					    NativeWind class and NativeWind is mocked under Jest).
 

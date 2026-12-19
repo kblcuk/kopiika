@@ -33,7 +33,7 @@ export function showSeriesScopeAlert(
 /**
  * Confirm a delete whose scope the user already picked (when opening the
  * occurrence for editing). Delete stays confirmed because it is destructive,
- * but the scope is restated rather than asked again — see KII-158.
+ * but the scope is restated rather than asked again.
  */
 export function showSeriesDeleteConfirm(scope: SeriesScope, onConfirm: () => void): void {
 	Alert.alert(

@@ -128,7 +128,7 @@ export const TransactionRow = memo(function TransactionRow({
 	// via requireExternalGestureToFail. Using a plain Pressable here was
 	// insufficient — on iOS, RN's responder system and RNGH don't share a
 	// gesture chain, so the row tap still fired and opened the "Edit Recurring
-	// Transaction" alert alongside confirmation (KII-106).
+	// Transaction" alert alongside confirmation.
 	const confirmPillGesture = Gesture.Tap()
 		.runOnJS(true)
 		.hitSlop(8)
@@ -177,7 +177,7 @@ export const TransactionRow = memo(function TransactionRow({
 				? 'bg-paper-50'
 				: 'bg-paper-100';
 
-	// The pill is available on upcoming rows too (KII-159): a scheduled charge can
+	// The pill is available on upcoming rows too: a scheduled charge can
 	// land before its date, and the flow guards the date rewrite with a dialog.
 	const showConfirmPill = isUnconfirmed || isUpcoming;
 	const confirmTone = isUnconfirmed ? colors.warning.DEFAULT : colors.info.DEFAULT;

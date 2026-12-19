@@ -13,7 +13,7 @@ export const SECTION_PADDING_H = 12;
 export const SECTION_PADDING_V = 4;
 
 /**
- * Rows a section should ask its horizontal grid for (KII-152).
+ * Rows a section should ask its horizontal grid for.
  *
  * A horizontal `Sortable.Grid` sizes its container as
  * `rows * (rowHeight + rowGap) - rowGap` — the item count never enters into it

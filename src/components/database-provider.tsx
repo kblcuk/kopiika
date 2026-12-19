@@ -107,7 +107,7 @@ export default function DatabaseProvider({
 			registrationTimeout = setTimeout(() => {
 				void (async () => {
 					try {
-						// KII-144: phase-1 state only covers the current period; the
+						// Phase-1 state only covers the current period; the
 						// reminder sweep needs the full transaction table (past series
 						// rows determine what's already materialized), so it waits for
 						// phase 2 before reading anything.
@@ -127,7 +127,7 @@ export default function DatabaseProvider({
 							return;
 						}
 
-						// Rebuild the pending reminder set on launch (KII-159). The
+						// Rebuild the pending reminder set on launch. The
 						// sweep is fingerprint-guarded, so a cold start with nothing
 						// changed since the last one makes no native calls.
 						const state = useStore.getState();
@@ -170,7 +170,7 @@ export default function DatabaseProvider({
 	}, [isReady, backfillRecurringIfStale]);
 
 	// Materialize today's occurrence the instant it becomes due, even if the app
-	// is left open across local midnight (KII-159). `initialize` only runs once
+	// is left open across local midnight. `initialize` only runs once
 	// on cold start and the AppState listener above only fires on a foreground
 	// transition, so a warm, backgrounded-never process would otherwise leave
 	// today's occurrence materialized nowhere until the next foreground bounce —

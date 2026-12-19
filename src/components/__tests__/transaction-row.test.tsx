@@ -214,7 +214,7 @@ describe('TransactionRow', () => {
 		Gesture.Tap = originalTap;
 	});
 
-	it('renders the Confirm pill on upcoming rows (KII-159)', () => {
+	it('renders the Confirm pill on upcoming rows', () => {
 		const { getByTestId } = render(
 			<TransactionRow
 				transaction={{ ...transaction, is_confirmed: false }}
@@ -241,11 +241,11 @@ describe('TransactionRow', () => {
 		expect(queryByTestId('confirm-transaction-tx-1')).toBeNull();
 	});
 
-	// KII-106: the row's tap gesture must defer to the Confirm pill's tap,
+	// The row's tap gesture must defer to the Confirm pill's tap,
 	// otherwise tapping the pill on a recurring-series row also opens the
 	// "Edit Recurring Transaction" dialog. Verified at the structural level —
 	// the runtime gesture race is covered by the History E2E suite.
-	it('Confirm pill: row tap requires the pill gesture to fail (KII-106)', () => {
+	it('Confirm pill: row tap requires the pill gesture to fail', () => {
 		const requireExternalGestureToFail = jest.fn().mockReturnThis();
 		const originalTap = Gesture.Tap;
 		Gesture.Tap = jest.fn().mockReturnValue({
@@ -313,7 +313,7 @@ describe('TransactionRow', () => {
 		Gesture.Tap = originalTap;
 	});
 
-	// KII-136: deleting a single occurrence of a recurring series. A virtual
+	// Deleting a single occurrence of a recurring series. A virtual
 	// (future) occurrence is a pure exclusion (no row to delete); a materialized
 	// occurrence goes through the id-based scoped delete. These exercise the full
 	// swipe → scope-alert → store-action wiring that the gesture E2E can't unit-check.

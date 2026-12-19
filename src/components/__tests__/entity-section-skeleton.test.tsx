@@ -28,7 +28,7 @@ describe('EntitySectionSkeleton', () => {
 		expect(getAllByTestId('skeleton-bubble')).toHaveLength(PLACEHOLDER_COLUMNS * 3);
 	});
 
-	it('reserves only the rows a partially-filled section will use (KII-152)', () => {
+	it('reserves only the rows a partially-filled section will use', () => {
 		// Must track resolveGridRows exactly, or the real grid swapping in for the
 		// placeholder shifts everything below it.
 		const { getAllByTestId } = render(

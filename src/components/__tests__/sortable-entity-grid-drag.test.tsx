@@ -86,7 +86,7 @@ jest.mock('../circular-progress', () => ({
 	CircularProgress: () => null,
 }));
 
-describe('SortableEntityGrid drag lifecycle (KII-76)', () => {
+describe('SortableEntityGrid drag lifecycle', () => {
 	const entities: EntityWithBalance[] = [
 		{
 			id: 'acc-1',
@@ -192,7 +192,7 @@ describe('SortableEntityGrid drag lifecycle (KII-76)', () => {
 		expect(onDragStart).not.toHaveBeenCalled();
 	});
 
-	describe('long-press detection (KII-154)', () => {
+	describe('long-press detection', () => {
 		const onLongPress = jest.fn();
 
 		function renderGrid(dragBehavior: 'transaction' | 'reorder' = 'transaction') {

@@ -13,7 +13,7 @@ import { InfoPin } from '@/src/components/info-pin';
 import { normalizeNumericInput, sanitizeAmountInput } from '@/src/utils/amount-input';
 import { getReservationsForAccount } from '@/src/utils/savings-transactions';
 
-// KII-120: All `*Minor` fields are integer minor units; the raw string `amount`
+// All `*Minor` fields are integer minor units; the raw string `amount`
 // is the user's textual input and is parsed at the boundary.
 interface FundingRow {
 	savingEntityId: string;

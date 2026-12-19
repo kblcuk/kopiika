@@ -81,7 +81,7 @@ export function EmptyBoardNudge({
 						Tap a category to record a spend. Or drag an income onto an account to
 						record getting paid.
 					</Text>
-					{/* KII-148: the only place onboarding mentions edit mode at all. */}
+					{/* The only place onboarding mentions edit mode at all. */}
 					<Text className="mt-2 font-sans text-base text-ink">
 						To rename, reorder or delete, tap the pencil at the top right — the board
 						warms to a soft peach while you edit.
