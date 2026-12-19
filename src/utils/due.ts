@@ -2,7 +2,7 @@ import { toCivilDate } from './recurrence';
 
 /**
  * Whether a transaction is due — i.e. confirmable. Due-ness is a CIVIL DAY
- * comparison, not a raw instant one (KII-159): a recurrence occurrence inherits
+ * comparison, not a raw instant one: a recurrence occurrence inherits
  * the local time-of-day of its template's start date, so `timestamp <= now`
  * made an occurrence confirmable only after an arbitrary hour of its own day.
  *

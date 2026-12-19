@@ -1,8 +1,8 @@
 /**
  * Which board action each bubble gesture triggers.
  *
- * KII-154 made tap "record something here" and long-press "open history", but
- * testers split on which way round they want it — the same hold that feels
+ * By default tap means "record something here" and long-press "open history",
+ * but users split on which way round they want it — the same hold that feels
  * natural to one user reads as slow to another. The pair is always a swap, so
  * one preference drives both gestures and the two can never both mean the same
  * thing.
@@ -14,7 +14,7 @@ export type BubbleAction = 'add' | 'history';
 
 export type BubbleGestureMode = 'tap-adds' | 'tap-opens-history';
 
-/** The KII-154 behaviour, kept as the default so existing users see no change. */
+/** Tap adds, long-press opens history: the default, so existing users see no change. */
 export const DEFAULT_BUBBLE_GESTURE_MODE: BubbleGestureMode = 'tap-adds';
 
 export function isBubbleGestureMode(value: unknown): value is BubbleGestureMode {

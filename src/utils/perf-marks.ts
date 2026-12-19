@@ -1,5 +1,5 @@
 /**
- * Permanent, dev-only cold-start instrumentation (KII-144). Marks log
+ * Permanent, dev-only cold-start instrumentation. Marks log
  * `[perf] <label> +<ms since JS start> (Δ<ms since previous mark>)` so any
  * future perf round can re-measure without re-instrumenting. Calls become
  * runtime no-ops in release builds via the __DEV__ check below (the call

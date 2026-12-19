@@ -7,14 +7,14 @@ import { generateOccurrences, occurrenceId, seriesOccupancy, toCivilDate } from 
  * Derive the recurrence occurrences that are NOT YET DUE (strictly later than
  * `now`'s civil day, up to `rangeEnd`) and not yet materialized as real rows.
  * Occurrences due today or earlier are materialized by `backfillRecurrences`
- * instead (KII-159) — this function only ever returns "upcoming" occurrences.
+ * instead — this function only ever returns "upcoming" occurrences.
  * Pure — the single shared source of "upcoming" occurrences for both the
  * balance hook and the history screen, so the two surfaces can never drift.
  *
  * Dedup keys on `(series_id, occurrence SLOT)`, with a raw-timestamp fallback
  * for rows whose slot is orphaned. Both rules live in `seriesOccupancy` and are
  * shared verbatim with `backfillRecurrences`, so the two surfaces can never
- * drift on what suppresses an occurrence (KII-157) — see that helper for the
+ * drift on what suppresses an occurrence — see that helper for the
  * field-confirmed case behind the fallback and why the orphan check is ordered
  * the way it is.
  *

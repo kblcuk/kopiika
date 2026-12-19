@@ -28,7 +28,7 @@ export class TransactionValidationError extends Error {
 export interface MutationInput {
 	from_entity_id: string;
 	to_entity_id: string;
-	// KII-120: integer minor units. Validation requires a positive integer.
+	// Integer minor units. Validation requires a positive integer.
 	amount_minor: number;
 	currency: string;
 }

@@ -33,7 +33,7 @@ export function occurrenceId(seriesId: string, civilDate: string): string {
 /**
  * Reverse of `occurrenceId`: the civil SLOT date a materialized occurrence
  * belongs to, read back from its deterministic id. Returns null for legacy
- * random-id rows (pre-KII-136) or any id that isn't a deterministic occurrence
+ * random-id rows or any id that isn't a deterministic occurrence
  * id for `seriesId`.
  *
  * The slot is the occurrence's STABLE identity — it does not move when the user
@@ -65,7 +65,7 @@ export interface SeriesOccupancy {
 
 /**
  * A row's occurrence slot: read from its deterministic id, falling back to the
- * civil date of its raw timestamp for legacy random-id rows (pre-KII-136),
+ * civil date of its raw timestamp for legacy random-id rows,
  * whose slot is only knowable that way.
  */
 function rowSlotCivilDate(row: OccurrenceRow, seriesId: string): string {
@@ -84,7 +84,7 @@ function rowSlotCivilDate(row: OccurrenceRow, seriesId: string): string {
  *
  * Keying on the SLOT (not on the row's current civil date) stops an edited row
  * from either resurrecting its original slot or shadowing a different slot it
- * happened to be dragged onto (KII-157).
+ * happened to be dragged onto.
  *
  * Rows whose slot matches NO occurrence in `generatedTimestamps` are ORPHANED.
  * A slot label is baked into the id at creation time and never recomputed, so
@@ -98,7 +98,7 @@ function rowSlotCivilDate(row: OccurrenceRow, seriesId: string): string {
  *
  * Testing "does this slot match a currently-generated occurrence" FIRST,
  * rather than matching raw timestamps unconditionally, is what keeps that
- * fallback from breaking KII-157: a row legitimately moved onto another
+ * fallback from breaking that rule: a row legitimately moved onto another
  * occurrence's exact instant (e.g. a date-only edit that keeps the series'
  * fixed hour-of-day) still has a real, currently-generated slot of its own, so
  * it is never treated as a stray mislabeling of the instant it now merely

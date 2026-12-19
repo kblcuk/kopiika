@@ -9,7 +9,7 @@ export function getCurrencySymbol(currency: string): string {
 	return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? currency;
 }
 
-// KII-120: amounts are stored as integer minor units. formatAmount converts to
+// Amounts are stored as integer minor units. formatAmount converts to
 // major at the display boundary; callers pass the raw DB / store value.
 export function formatAmount(amountMinor: number, currency: string): string {
 	const dp = getCurrencyDecimalPlaces(currency);
@@ -38,7 +38,7 @@ export function formatAmountForInput(amountMinor: number, currency: string): str
 	}).format(major);
 }
 
-// KII-137: substring-match a search query against a formatted amount string,
+// Substring-match a search query against a formatted amount string,
 // treating dot and comma as the same decimal separator. formatAmount renders
 // with the device locale's separator (e.g. "30,50" in EU locales), so a user
 // typing either "30.5" or "30,5" must match. Normalizing both sides makes the
@@ -115,7 +115,7 @@ function normalizeCurrencyText(amount: string, decimalPlaces: number): string | 
 	return `${isNegative ? '-' : ''}${digits.slice(0, cut) || '0'}.${digits.slice(cut)}`;
 }
 
-// KII-120: convenience helper for the common pattern of parsing user input
+// Convenience helper for the common pattern of parsing user input
 // straight into minor units. Returns NaN if the string can't be parsed.
 export function parseAmountToMinor(input: string, currency: string): number {
 	// The max(2, dp) only sets the grouping-vs-decimal threshold: three-decimal

@@ -34,7 +34,7 @@ describe('transaction-builder', () => {
 
 	describe('defaultIsConfirmed', () => {
 		// Local-component constructor: the default follows the device's civil
-		// calendar (KII-175), so UTC fixtures would make these TZ-dependent.
+		// calendar, so UTC fixtures would make these TZ-dependent.
 		const at = (y: number, m: number, d: number, h = 0, min = 0) =>
 			new Date(y, m - 1, d, h, min, 0, 0).getTime();
 		const now = at(2026, 8, 3, 15, 42);
@@ -262,10 +262,10 @@ describe('transaction-builder', () => {
 			expect(rows[0]!.amount_minor).toBe(3334);
 		});
 
-		test('anchor + shares sum exactly equals splitTotalMinor (KII-120 integer invariant)', () => {
-			// Pre-KII-120 the float math could leave a sub-cent gap between
-			// splitTotal and (anchor + sum(shares)). Integer minor units make
-			// this trivially exact for any partition.
+		test('anchor + shares sum exactly equals splitTotalMinor (integer invariant)', () => {
+			// Float math can leave a sub-cent gap between splitTotal and
+			// (anchor + sum(shares)). Integer minor units make this trivially exact
+			// for any partition.
 			const rows = buildSplitRows({
 				fromEntityId: 'acc-1',
 				currency: 'EUR',
@@ -337,7 +337,7 @@ describe('transaction-builder', () => {
 		});
 
 		test('stamps every leg with an inherited splitId when one is supplied', () => {
-			// KII-146: re-splitting a row that is already a split leg must keep the
+			// Re-splitting a row that is already a split leg must keep the
 			// parent's group — the sub-legs still sum into the same bank charge.
 			const rows = buildSplitRows({
 				fromEntityId: 'acc-1',
@@ -396,7 +396,7 @@ describe('transaction-builder', () => {
 			// row. Unlike a fresh split, that row is still a leg of the parent's
 			// multi-leg group, so dropping the id would silently detach it: the
 			// group total would fall short and the bank's original line would come
-			// back `new` and default-selected — the double-add KII-146 exists to
+			// back `new` and default-selected — the double-add that `split_id` exists to
 			// prevent, reached by editing instead of importing.
 			const rows = buildSplitRows({
 				fromEntityId: 'acc-1',
@@ -453,7 +453,7 @@ describe('transaction-builder', () => {
 			expect(rows[0]!.from_entity_id).toBe('sav-4');
 		});
 
-		test('leaves releases unstamped by split_id (KII-146)', () => {
+		test('leaves releases unstamped by split_id', () => {
 			// Releases are committed in the same atomic batch as the split legs
 			// (`transaction-modal.tsx`), but they are not legs of the bank charge.
 			// Stamping lives in `buildSplitRows` precisely so they are excluded;

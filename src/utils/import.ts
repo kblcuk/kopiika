@@ -65,7 +65,7 @@ const SECTION_KEYS = new Map<string, SectionKey>([
 	['# PLANS', 'plans'],
 	['# TRANSACTIONS', 'transactions'],
 	['# RECURRENCE_TEMPLATES', 'recurrenceTemplates'],
-	// KII-123: optional section. Older exports (pre-KII-123) put exclusions
+	// Optional section. Older exports put exclusions
 	// inline on the templates rows; new ones use a dedicated section.
 	['# RECURRENCE_EXCLUSIONS', 'recurrenceExclusions'],
 	['# MARKET_VALUE_SNAPSHOTS', 'marketValueSnapshots'],
@@ -74,7 +74,7 @@ const SECTION_KEYS = new Map<string, SectionKey>([
 /**
  * Group the combined CSV's records under their # ENTITIES / # PLANS / ...
  * markers. A marker is a whole single-field record, never a substring, so a
- * note that merely contains "# ENTITIES" stays in its row (KII-173). Anything
+ * note that merely contains "# ENTITIES" stays in its row. Anything
  * else, an unknown "# ..." line or a repeated marker's header, lands in the
  * current section as a row, so it fails validation loudly instead of
  * silently dropping data. Returns null if a required marker is missing.
@@ -198,7 +198,7 @@ function parseMarketValueSnapshots(
 		const amount_minor = Number(row.amount_minor);
 		if (!Number.isInteger(amount_minor)) {
 			errors.push(
-				`Market value snapshot row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (KII-120: minor units)`
+				`Market value snapshot row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (minor units)`
 			);
 			continue;
 		}
@@ -264,7 +264,7 @@ function parsePlans(
 		const planned_amount_minor = Number(row.planned_amount_minor);
 		if (!Number.isInteger(planned_amount_minor)) {
 			errors.push(
-				`Plan row ${lineNum}: planned_amount_minor "${row.planned_amount_minor}" is not a valid integer (KII-120: minor units)`
+				`Plan row ${lineNum}: planned_amount_minor "${row.planned_amount_minor}" is not a valid integer (minor units)`
 			);
 			continue;
 		}
@@ -330,7 +330,7 @@ function parseTransactions(
 		const amount_minor = Number(row.amount_minor);
 		if (!Number.isInteger(amount_minor)) {
 			errors.push(
-				`Transaction row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (KII-120: minor units)`
+				`Transaction row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (minor units)`
 			);
 			continue;
 		}
@@ -430,7 +430,7 @@ function parseRecurrenceTemplates(
 		const created_at = Number(row.created_at);
 		if (!Number.isInteger(amount_minor)) {
 			errors.push(
-				`Recurrence template row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (KII-120: minor units)`
+				`Recurrence template row ${lineNum}: amount_minor "${row.amount_minor}" is not a valid integer (minor units)`
 			);
 			continue;
 		}
@@ -474,7 +474,7 @@ function parseRecurrenceTemplates(
 			continue;
 		}
 
-		// KII-123: back-compat for older CSV exports that embedded exclusions
+		// Back-compat for older CSV exports that embedded exclusions
 		// as a JSON array on the template row. The current schema stores them
 		// in a separate `# RECURRENCE_EXCLUSIONS` section. We parse the legacy
 		// shape here and merge with the dedicated section in the caller.
@@ -632,7 +632,7 @@ export function parseImportCsv(content: string): ParseResult {
 		droppable
 	);
 
-	// KII-123: Merge exclusions from the dedicated section into each template's
+	// Merge exclusions from the dedicated section into each template's
 	// in-memory `exclusions` array, deduplicating against any legacy inline
 	// values (back-compat). New exports never produce both, but a hand-edited
 	// or partial-merge CSV could — `Set` collapses duplicates.

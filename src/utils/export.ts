@@ -80,7 +80,7 @@ function recurrenceTemplatesToCsv(templates: RecurrenceTemplate[]): string {
 	return [RECURRENCE_TEMPLATE_HEADERS.join(','), ...rows].join('\n');
 }
 
-// KII-123: Each template's `exclusions: number[]` is flattened to one row per
+// Each template's `exclusions: number[]` is flattened to one row per
 // timestamp here. Sort by (template_id, timestamp) with a numeric comparator
 // on `timestamp` — a plain `Array.sort()` on the joined string would order
 // lexicographically, which happens to coincide with numeric order today

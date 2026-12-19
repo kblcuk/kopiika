@@ -75,7 +75,7 @@ t2,e1,e2,2000,EUR,${FUTURE},`;
 			expect(result.data.transactions.find((t) => t.id === 't2')!.is_confirmed).toBe(false);
 		});
 
-		test('missing value later today defaults to confirmed (KII-175)', () => {
+		test('missing value later today defaults to confirmed', () => {
 			// Due by civil day, so it must not land under "Needs confirmation".
 			const laterToday = endOfLocalDay(Date.now());
 			const csv =
@@ -138,7 +138,7 @@ rt1,e1,e2,5000,EUR,"Weekly groceries","{""type"":""weekly""}",1706745600000,,,90
 		expect(t.start_date).toBe(1706745600000);
 		expect(t.end_date).toBeNull();
 		expect(t.end_count).toBeNull();
-		// KII-123: legacy inline `exclusions` JSON column is parsed into the
+		// Legacy inline `exclusions` JSON column is parsed into the
 		// in-memory `number[]` representation for forward-compat.
 		expect(t.exclusions).toEqual([1706832000000]);
 		expect(t.is_deleted).toBe(false);
@@ -329,7 +329,7 @@ rt1,e1,e2,5000,EUR,,not-json,1706745600000,,,90,,false,1706745500000`;
 		expect(result.errors[0]).toMatch(/rule/i);
 	});
 
-	// KII-117 — Domain validation on import (allowed type pairs, currency, amount)
+	// Domain validation on import (allowed type pairs, currency, amount)
 	describe('domain validation', () => {
 		test('rejects category → category (blocked pair)', () => {
 			const csv = `# ENTITIES

@@ -11,7 +11,7 @@ import {
 	DEFAULT_CURRENCY,
 } from '../format';
 
-// KII-120: formatAmount / formatAmountForInput take integer minor units
+// formatAmount / formatAmountForInput take integer minor units
 // (cents for EUR, etc.). Tests below use minor-unit inputs and assert the
 // formatted major-unit string the user sees.
 
@@ -177,7 +177,7 @@ describe('formatAmountForInput with currency precision', () => {
 	});
 });
 
-describe('amountMatchesSearch (KII-137)', () => {
+describe('amountMatchesSearch', () => {
 	test('matches when query and formatted amount use the same separator', () => {
 		expect(amountMatchesSearch('30.50', '30.5')).toBe(true);
 		expect(amountMatchesSearch('30,50', '30,5')).toBe(true);

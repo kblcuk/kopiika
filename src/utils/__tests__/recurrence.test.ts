@@ -321,7 +321,7 @@ describe('seriesOccupancy', () => {
 		expect(slots).toEqual(new Set(['2026-07-01']));
 	});
 
-	test('keeps the id slot when the row date was edited away from it (KII-157)', () => {
+	test('keeps the id slot when the row date was edited away from it', () => {
 		const july1 = localTs(2026, 7, 1);
 		const july8 = localTs(2026, 7, 8);
 		// Row generated for the Jul 1 slot, then dragged to Jul 5: its slot stays
@@ -350,7 +350,7 @@ describe('seriesOccupancy', () => {
 		expect(orphanTimestamps).toEqual(new Set([stray]));
 	});
 
-	test('does not orphan a row sitting on another occurrence exact instant (KII-157)', () => {
+	test('does not orphan a row sitting on another occurrence exact instant', () => {
 		const july1 = localTs(2026, 7, 1);
 		const july8 = localTs(2026, 7, 8);
 		// Row owns the Jul 1 slot but was moved onto the Jul 8 instant. Jul 8 must

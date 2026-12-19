@@ -3,7 +3,7 @@ import type { Entity } from '@/src/types';
 import { DEFAULT_CURRENCY } from './format';
 
 /**
- * The app's single currency (KII-155).
+ * The app's single currency.
  *
  * Truth lives in the row data, not in a setting: `currency` is a shared field
  * (docs/sync-design.md), every row carries it, and all rows agree by

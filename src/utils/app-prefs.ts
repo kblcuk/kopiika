@@ -28,7 +28,7 @@ async function read(): Promise<AppPrefs> {
 	}
 }
 
-// KII-132: no write serialization — concurrent `set*` callers read-modify-write
+// No write serialization — concurrent `set*` callers read-modify-write
 // the same file and the last commit wins (silent data loss). Also: only
 // `setLastSeenVersion` wraps in try/catch; every other setter is unguarded.
 // Fix together: introduce an in-memory source-of-truth + serialized write-through
@@ -86,8 +86,8 @@ export async function setLastBackgroundNotificationKey(value: string | null): Pr
 }
 
 /**
- * Fingerprint of the reminder payloads currently scheduled with the OS
- * (KII-159). Lets the cancel-and-reschedule sweep skip the native work when
+ * Fingerprint of the reminder payloads currently scheduled with the OS.
+ * Lets the cancel-and-reschedule sweep skip the native work when
  * nothing changed. `null` means "the OS schedule is not known to be complete",
  * which is what the sweep writes before it starts and leaves in place if any
  * entry fails — so the next sweep retries instead of short-circuiting.
@@ -126,7 +126,7 @@ export async function setEmptyBoardNudgeDismissed(value: boolean): Promise<void>
 }
 
 /**
- * The currency chosen at onboarding (KII-155). Only a seed: once a user entity
+ * The currency chosen at onboarding. Only a seed: once a user entity
  * exists, `resolveAppCurrency` reads the currency off the row data instead.
  * `null` means "never chosen".
  */

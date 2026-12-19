@@ -61,11 +61,11 @@ export function getEntitiesWithBalance(
 	// categories use the current period only.
 	const useAllTime = type === 'account' || type === 'saving';
 
-	// KII-124: single pass over `transactions` accumulating per-entity bucket
-	// totals, replacing the previous per-entity filter/reduce. The old shape was
-	// O(entities × transactions) — each entity re-walked the whole array (all of
-	// it, for all-time account/saving) three times — which dominated the
-	// month-switch cost on multi-year histories. This is O(transactions).
+	// Single pass over `transactions` accumulating per-entity bucket totals, so
+	// the cost is O(transactions). A per-entity filter/reduce is
+	// O(entities × transactions): each entity re-walks the whole array (all of
+	// it, for all-time account/saving) three times, which dominates the
+	// month-switch cost on multi-year histories.
 	const buckets = new Map<string, { actual: number; upcoming: number; unconfirmed: number }>();
 	for (const entity of filteredEntities) {
 		buckets.set(entity.id, { actual: 0, upcoming: 0, unconfirmed: 0 });
@@ -96,7 +96,7 @@ export function getEntitiesWithBalance(
 		// Income/categories are period-scoped; accounts/savings are all-time.
 		if (!useAllTime && (t.timestamp < start || t.timestamp > end)) continue;
 
-		// KII-132: `is_confirmed === undefined` is treated as confirmed here
+		// `is_confirmed === undefined` is treated as confirmed here
 		// (`!== false`) but as unconfirmed by the badge count (`=== false`).
 		// Normalize to a non-optional boolean at the DB read boundary.
 		let bucketKey: 'actual' | 'upcoming' | 'unconfirmed';
@@ -130,7 +130,7 @@ export function getEntitiesWithBalance(
 		const bucket = buckets.get(entity.id)!;
 
 		// Track how much of the account's outflows went to savings (for funding-section breakdown)
-		// Since KII-61 savings are real transactions already reflected in actual
+		// Savings are real transactions, already reflected in actual
 		const reserved =
 			entity.type === 'account'
 				? getTotalReservedForAccount(transactions, entities, entity.id)

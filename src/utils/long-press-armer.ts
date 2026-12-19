@@ -1,7 +1,7 @@
 /**
  * Tracks whether a held-in-place gesture has crossed the long-press threshold.
  *
- * KII-154: the dashboard's `Sortable.Grid` lifts a bubble 150 ms after
+ * The dashboard's `Sortable.Grid` lifts a bubble 150 ms after
  * touch-down, so a plain RNGH `LongPress` would fire *mid-drag* — navigating
  * away while the pan is still live, and hijacking a deliberate slow drag start.
  * Instead the grid arms a timer when the drag begins and acts on release:

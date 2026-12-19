@@ -72,7 +72,7 @@ describe('deriveVirtualOccurrences', () => {
 		expect(result.map((t) => toCivilDate(t.timestamp))).toEqual(['2026-04-04', '2026-04-06']);
 	});
 
-	test('a date-edited occurrence suppresses its SLOT, not its new civil date (KII-157)', () => {
+	test('a date-edited occurrence suppresses its SLOT, not its new civil date', () => {
 		const now = localTs(2026, 4, 3, 12);
 		// Monthly series whose next occurrence is Apr 5. The user edited that one
 		// occurrence and moved it earlier, to Apr 4. The materialized row keeps the
@@ -104,7 +104,7 @@ describe('deriveVirtualOccurrences', () => {
 		expect(result.map((t) => toCivilDate(t.timestamp))).toEqual([]);
 	});
 
-	test('a date-edited occurrence does not shadow the slot it was moved onto (KII-157)', () => {
+	test('a date-edited occurrence does not shadow the slot it was moved onto', () => {
 		const now = localTs(2026, 4, 3, 12);
 		// Daily series: Apr 4 has an occurrence of its own. A row whose SLOT is Apr 5
 		// but which was moved to Apr 4 must not swallow Apr 4's occurrence. Uses a
@@ -177,7 +177,7 @@ describe('deriveVirtualOccurrences', () => {
 		]);
 	});
 
-	test('does not derive an occurrence dated later today — it is due, not upcoming (KII-159)', () => {
+	test('does not derive an occurrence dated later today — it is due, not upcoming', () => {
 		// A daily series whose occurrences land at 15:42 local.
 		const start = new Date(2026, 7, 1, 15, 42, 0, 0).getTime();
 		const now = new Date(2026, 7, 3, 0, 30, 0, 0).getTime(); // 00:30 on the 3rd

@@ -15,7 +15,7 @@ import type { MutationInput } from './transaction-validation';
  * mutation boundary in the store. Builders trust their inputs to be shaped
  * correctly; they do NOT enforce domain rules.
  *
- * KII-120: all monetary inputs are integer minor units (cents for EUR). String
+ * All monetary inputs are integer minor units (cents for EUR). String
  * inputs from the UI flow through `parseAmountToMinor` first; numeric inputs
  * are already in minor units by contract.
  */
@@ -42,7 +42,7 @@ export function normalizeCreateTimestamp(date: Date, now: Date = new Date()): nu
 	return result.getTime();
 }
 
-/** Due by civil day (`isDue`) → confirmed; a later day → unconfirmed (KII-175). */
+/** Due by civil day (`isDue`) → confirmed; a later day → unconfirmed. */
 export function defaultIsConfirmed(timestamp: number, now: number = Date.now()): boolean {
 	return isDue(timestamp, now);
 }
@@ -82,7 +82,7 @@ export interface BuildSplitRowsArgs {
 	/** First entry is the anchor; subsequent entries are user-edited shares. */
 	splits: SplitRowInput[];
 	/**
-	 * KII-146: use this id instead of minting a fresh one. Passed when the row
+	 * Use this id instead of minting a fresh one. Passed when the row
 	 * being split is itself already a split leg — the sub-legs still sum into
 	 * the same original bank charge, so they belong to the parent's group. Left
 	 * undefined for a brand-new split.
@@ -142,7 +142,7 @@ export function buildSplitRows(args: BuildSplitRowsArgs): Transaction[] {
 		);
 	}
 
-	// KII-146: the legs of one split share a `split_id` so bank-CSV
+	// The legs of one split share a `split_id` so bank-CSV
 	// reconciliation can fold them back into the single charge the bank
 	// reported. Stamped here rather than at the batch layer because callers
 	// commit split rows alongside savings releases, which are not legs.

@@ -1,4 +1,4 @@
-// KII-148: the board background is animated between two colours, and every
+// The board background is animated between two colours, and every
 // bubble renders its label and amount straight onto it — there is no card or
 // backdrop in between. So the edit tint is not a free choice: darkening it to
 // make the mode more obvious eats the same luminance budget the text contrast

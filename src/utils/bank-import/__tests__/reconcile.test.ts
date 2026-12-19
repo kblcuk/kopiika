@@ -277,10 +277,10 @@ describe('reconcile', () => {
 	});
 
 	it('folds a split whose legs share one category', () => {
-		// KII-146: -60 groceries + -40 groceries is one -100 charge. The old
-		// timestamp+note heuristic could not tell this from two separate charges
-		// and refused to fold, so the bank's -100 line came back as `new` and
-		// defaulted to selected — double-adding on import.
+		// -60 groceries + -40 groceries is one -100 charge. A timestamp+note
+		// heuristic cannot tell this from two separate charges and refuses to
+		// fold, so the bank's -100 line would come back as `new` and default to
+		// selected — double-adding on import.
 		const ts = day(2026, 7, 12);
 		const legA = tx({
 			id: 'l1',

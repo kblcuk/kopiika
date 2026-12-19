@@ -18,7 +18,7 @@ export const ENTITY_HEADERS = [
 	'is_investment',
 ] as const;
 
-// KII-120: `planned_amount_minor` is an integer minor-unit value (cents for
+// `planned_amount_minor` is an integer minor-unit value (cents for
 // EUR). Old CSV exports used `planned_amount` as a float; this is a clean
 // break — pre-launch, so no compat layer.
 export const PLAN_HEADERS = [
@@ -63,7 +63,7 @@ export const RECURRENCE_TEMPLATE_HEADERS = [
 	'created_at',
 ] as const;
 
-// KII-123: Exclusions live in their own table now. Each row is one skipped
+// Exclusions live in their own table now. Each row is one skipped
 // occurrence for a given template. Old CSV exports embedded these as a JSON
 // array in `recurrence_templates.exclusions`; the importer still accepts that
 // shape for back-compat (see `parseRecurrenceTemplates`).
@@ -81,8 +81,8 @@ export const MARKET_VALUE_SNAPSHOT_HEADERS = [
 // have a comment explaining why — the csv-schema-coverage test
 // reads this map to know which columns are intentionally absent.
 //
-// `created_at` / `updated_at` (KII-126) are device-local write-time
-// metadata used by household sync (KII-96). CSV is the offline-backup
+// `created_at` / `updated_at` are device-local write-time
+// metadata used by household sync. CSV is the offline-backup
 // channel — sync travels via the encrypted op-log, not CSV — so we don't
 // round-trip these columns. On import, `replaceAllData` stamps fresh
 // values via `?? Date.now()`. Re-evaluate if/when CSV becomes a

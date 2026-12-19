@@ -108,8 +108,7 @@ describe('pickHoveredSection', () => {
 
 	it('falls through a hovered section without horizontal overflow', () => {
 		// Income is collapsed: its stale bounds overlap with accounts. The
-		// loop must skip income (maxH=0) and pick accounts instead. This is
-		// the regression at the heart of KII-97.
+		// loop must skip income (maxH=0) and pick accounts instead.
 		const idx = pickHoveredSection(100, 0, collapsedIncomeBounds, [0, 200, 400, 0]);
 		expect(idx).toBe(1);
 	});
@@ -130,8 +129,8 @@ describe('pickHoveredSection', () => {
 	});
 
 	it('returns the source-section index when the finger hovers over it', () => {
-		// The picker no longer skips the source section — that was the
-		// "scroll the section we're hovering on" requirement of KII-97.
+		// The picker does not skip the source section: the hovered section must
+		// scroll even when it is the one being dragged from.
 		// finger inside categories (the source); only categories has overflow.
 		const idx = pickHoveredSection(400, 0, expandedIncomeBounds, [0, 0, 400, 0]);
 		expect(idx).toBe(2);

@@ -121,7 +121,7 @@ const FULL_FIXTURE = {
 			start_date: 1706745600000,
 			end_date: 1730000000000,
 			end_count: 12,
-			// KII-123: exclusions now round-trip through a dedicated
+			// Exclusions round-trip through a dedicated
 			// `# RECURRENCE_EXCLUSIONS` CSV section keyed by `template_id` +
 			// `timestamp`. Mentions in this fixture also serve the parser-
 			// coverage guard in csv-schema-coverage.test.ts.
@@ -170,7 +170,7 @@ describe('csv roundtrip', () => {
 		expect(result.data.marketValueSnapshots).toEqual(FULL_FIXTURE.marketValueSnapshots);
 	});
 
-	test('KII-173: free text with line breaks, quotes, commas and section markers survives', () => {
+	test('free text with line breaks, quotes, commas and section markers survives', () => {
 		// A quoted field holding a newline used to be torn in two by a
 		// line-first split, and a note containing "# ENTITIES" was taken for
 		// the section marker by a plain indexOf.
@@ -198,13 +198,13 @@ describe('csv roundtrip', () => {
 		expect(result.data.marketValueSnapshots).toEqual(tricky.marketValueSnapshots);
 	});
 
-	test('KII-123/KII-139 back-compat: legacy CSV with inline `exclusions`, `order`, and `horizon` columns still imports', () => {
-		// Pre-KII-123 exports embedded exclusions as a JSON array directly on the
+	test('back-compat: legacy CSV with inline `exclusions`, `order`, and `horizon` columns still imports', () => {
+		// Older exports embedded exclusions as a JSON array directly on the
 		// recurrence_templates row. Users with backup CSVs on disk must still be
 		// able to round-trip them. The importer parses the legacy column and
 		// merges it into the template's in-memory `exclusions` array.
 		//
-		// KII-139: this legacy CSV also carries the dropped `entities.order` and
+		// This legacy CSV also carries the dropped `entities.order` and
 		// `recurrence_templates.horizon` columns. Header-keyed parsing must
 		// ignore them rather than error, and they must not leak onto the parsed
 		// in-memory objects.
@@ -232,7 +232,7 @@ describe('csv roundtrip', () => {
 		expect(result.data.recurrenceTemplates[0]!.exclusions).toEqual([
 			1706832000000, 1707436800000,
 		]);
-		// KII-139: dropped columns are silently ignored, not carried through.
+		// Dropped columns are silently ignored, not carried through.
 		expect(result.data.entities[0]!).not.toHaveProperty('order');
 		expect(result.data.recurrenceTemplates[0]!).not.toHaveProperty('horizon');
 	});

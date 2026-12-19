@@ -1,5 +1,5 @@
 /**
- * What the "+" tab button can add (KII-161).
+ * What the "+" tab button can add.
  *
  * The button used to open one generic form that defaulted its source to the
  * default account, which quietly made every entry an expense unless you knew

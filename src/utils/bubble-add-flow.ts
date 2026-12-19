@@ -4,9 +4,9 @@ import type { EntityWithBalance } from '@/src/types';
 /**
  * What "record something here" means for an entity bubble on the home board.
  *
- * KII-154 introduced this as the tap behaviour; it is now bound to whichever
- * gesture the user's `BubbleGestureMode` assigns to `add`, so the name is about
- * the intent, not the gesture. Each branch routes to a modal the board owns.
+ * It is bound to whichever gesture the user's `BubbleGestureMode` assigns to
+ * `add`, so the name is about the intent, not the gesture. Each branch routes
+ * to a modal the board owns.
  *
  * `transaction` — quickAdd `TransactionModal`; either slot may be null and the
  *                 user picks it in the modal.

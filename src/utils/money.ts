@@ -1,4 +1,4 @@
-// KII-120: Money is stored as integer minor units (cents for EUR, etc.) on
+// Money is stored as integer minor units (cents for EUR, etc.) on
 // every DB column and in every in-memory `Transaction.amount_minor` /
 // `Plan.planned_amount_minor` / `RecurrenceTemplate.amount_minor` /
 // `MarketValueSnapshot.amount_minor` field.

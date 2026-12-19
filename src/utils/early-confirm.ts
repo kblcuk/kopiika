@@ -21,7 +21,7 @@ function formatConfirmDate(timestamp: number): string {
  * Null means the transaction is already due — that confirm is a single tap.
  * Confirming AHEAD of the scheduled date rewrites the transaction's date to
  * today and cannot be undone (there is no unconfirm operation), so it is worth
- * one dialog (KII-159).
+ * one dialog.
  */
 export function earlyConfirmPrompt(timestamp: number, now: number): EarlyConfirmPrompt | null {
 	if (isDue(timestamp, now)) return null;

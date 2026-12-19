@@ -68,7 +68,7 @@ interface BucketEntry {
  * the folded total matches the statement line while the individual legs never
  * do. Rows with no `split_id` are standalone and yield one entry each.
  *
- * Rows predating KII-146 were stamped by migration 0024, which applied the
+ * Rows that predate `split_id` were stamped by migration 0024, which applied the
  * heuristic this used to run inline. Groups it declined (a repeated category,
  * or a coincidental timestamp+note collision) stay unstamped, so their total
  * surfaces as `new` — a reviewable extra row, never a false positive, matching
