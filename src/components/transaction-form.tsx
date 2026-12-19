@@ -41,13 +41,8 @@ import {
 	getValidToEntities,
 	TransactionValidationError,
 } from '@/src/utils/transaction-validation';
-import {
-	buildSavingsReleases,
-	buildSplitRows,
-	buildTransaction,
-	normalizeCreateTimestamp,
-} from '@/src/utils/transaction-builder';
 import { generateId } from '@/src/utils/ids';
+import { buildSubmitPlan } from '@/src/utils/transaction-submit-plan';
 import { DateQuickPresets, type DatePreset } from './date-quick-presets';
 import { shiftCivilDate } from '@/src/utils/date-shift';
 import { BALANCE_ADJUSTMENT_ENTITY_ID } from '@/src/constants/system-entities';
@@ -658,174 +653,65 @@ export function TransactionForm({
 				await materializeOccurrence(existingTransaction);
 			}
 
-			const timestamp = practice
-				? practice.timestamp
-				: isEditing
-					? selectedDate.getTime()
-					: normalizeCreateTimestamp(selectedDate);
-
-			const splitFrom = displayFromEntity;
-			// seriesScope === 'future' is gated out by the split-toggle visibility
-			// condition; only 'single' or undefined can reach this branch.
-			// replaceTransactionWithSplit handles series exclusion internally.
-			if (isEditing && existingTransaction && isSplitMode && splitFrom) {
-				const txns = buildSplitRows({
-					fromEntityId: splitFrom.id,
-					currency: splitFrom.currency,
-					timestamp,
-					note: note.trim() || undefined,
-					splitTotalMinor,
-					splits: splits.map((s) => ({ toEntityId: s.toEntityId, amount: s.amount })),
-					// Re-splitting a row that is already a split leg keeps the
-					// parent's group — the sub-legs still sum into the same original
-					// bank charge, so reconciliation must still fold them into it.
-					splitId: existingTransaction.split_id ?? undefined,
-				});
-				if (txns.length === 0) {
-					setIsSubmitting(false);
-					return false;
-				}
-				// No savings releases in edit-mode split: SavingsFundingForm is gated
-				// on `!isEditing`, so `fundingRef.current` is null and no funded
-				// reservations can be picked up here.
-				await replaceTransactionWithSplit(existingTransaction.id, txns);
-				if (version === openingVersion.current) closeSaved();
-				return true;
-			}
-
-			if (isSplitMode && splitFrom) {
-				const txns = buildSplitRows({
-					fromEntityId: splitFrom.id,
-					currency: splitFrom.currency,
-					timestamp,
-					note: note.trim() || undefined,
-					splitTotalMinor,
-					splits: splits.map((s) => ({ toEntityId: s.toEntityId, amount: s.amount })),
-				});
-
-				if (txns.length === 0) {
-					setIsSubmitting(false);
-					return false;
-				}
-
-				const splitReleases = buildSavingsReleases({
-					accountId: splitFrom.id,
-					currency: splitFrom.currency,
-					timestamp,
-					funded: fundingRef.current?.getFundedReservations() ?? [],
-				});
-
-				// All split rows + their savings releases commit atomically: either
-				// every row persists or none do. Without this, a mid-loop
-				// failure would leave orphaned partial-split transactions.
-				await createTransactionBatch([...txns, ...splitReleases]);
-
-				if (version === openingVersion.current) closeSaved();
-				return true;
-			}
-
-			const amountMinor = parseAmountToMinor(resolvedAmount, currency);
-			if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-				if (practice) setSubmitError('Enter a valid amount or expression.');
-				setIsSubmitting(false);
-				return false;
-			}
-
-			if (isEditing && existingTransaction) {
-				const updates: {
-					amount_minor?: number;
-					note?: string;
-					timestamp?: number;
-					from_entity_id?: string;
-					to_entity_id?: string;
-				} = { amount_minor: amountMinor, note: note.trim() || undefined };
-				// Only forward `timestamp` if the user actually changed the date.
-				// In scope='future' updates this column is broadcast via SQL UPDATE …
-				// WHERE timestamp >= ?, so sending the edited row's timestamp would
-				// collapse every future occurrence onto that single date.
-				if (timestamp !== existingTransaction.timestamp) updates.timestamp = timestamp;
-				if (selectedFromId && selectedFromId !== existingTransaction.from_entity_id)
-					updates.from_entity_id = selectedFromId;
-				if (selectedToId && selectedToId !== existingTransaction.to_entity_id)
-					updates.to_entity_id = selectedToId;
-				if (seriesScope) {
-					await updateTransactionWithScope(existingTransaction.id, updates, seriesScope);
-				} else {
-					await updateTransaction(existingTransaction.id, updates);
-				}
-			} else if (selectedFromEntity && selectedToEntity) {
-				if (isRepeat) {
-					await addRecurringTransaction(
-						{
-							from_entity_id: selectedFromEntity.id,
-							to_entity_id: selectedToEntity.id,
-							amount_minor: amountMinor,
-							currency: selectedFromEntity.currency,
-							timestamp,
-							note: note.trim() || undefined,
-						},
-						{
-							rule: { type: repeatFrequency },
-							endDate:
-								repeatEndMode === 'until' && repeatEndDate
-									? repeatEndDate.getTime()
-									: null,
-							endCount:
-								repeatEndMode === 'count' && repeatEndCount
-									? parseInt(repeatEndCount, 10)
-									: null,
+			const plan = buildSubmitPlan({
+				existing: existingTransaction,
+				seriesScope,
+				date: selectedDate,
+				practiceTimestamp: practice?.timestamp,
+				note,
+				amount: resolvedAmount,
+				currency,
+				fromId: selectedFromId,
+				toId: selectedToId,
+				from: selectedFromEntity,
+				to: selectedToEntity,
+				openedFrom: fromEntity,
+				split: isSplitMode
+					? {
+							from: displayFromEntity,
+							totalMinor: splitTotalMinor,
+							rows: splits.map((s) => ({
+								toEntityId: s.toEntityId,
+								amount: s.amount,
+							})),
 						}
-					);
+					: null,
+				repeat: isRepeat
+					? {
+							frequency: repeatFrequency,
+							endMode: repeatEndMode,
+							endDate: repeatEndDate,
+							endCount: repeatEndCount,
+						}
+					: null,
+				funded: fundingRef.current?.getFundedReservations() ?? [],
+			});
 
-					// Releases belong to the same user intent as the recurring transaction,
-					// but the template + first occurrence already persisted above; we
-					// commit releases as their own batch (still atomic among themselves).
-					const accountId = selectedFromEntity.id;
-					const releases = buildSavingsReleases({
-						accountId,
-						currency: selectedFromEntity.currency,
-						timestamp,
-						funded: fundingRef.current?.getFundedReservations() ?? [],
-					});
-					if (releases.length > 0) await createTransactionBatch(releases);
-				} else {
-					const mainTx = buildTransaction({
-						from_entity_id: selectedFromEntity.id,
-						to_entity_id: selectedToEntity.id,
-						amount_minor: amountMinor,
-						currency: selectedFromEntity.currency,
-						timestamp,
-						note: note.trim() || undefined,
-					});
-					const releases = buildSavingsReleases({
-						accountId: selectedFromEntity.id,
-						currency: selectedFromEntity.currency,
-						timestamp,
-						funded: fundingRef.current?.getFundedReservations() ?? [],
-					});
-					// Main tx + funding releases commit atomically.
-					await createTransactionBatch([mainTx, ...releases]);
-				}
-			} else {
-				// Defensive fallback for the partial-selection state: no entity pair
-				// to commit, but a funding ref might still have produced releases.
-				// In edit mode the SavingsFundingForm is unmounted (gated on
-				// `!isEditing`), so `fundingRef` is null and releases is empty —
-				// this branch effectively no-ops in edit mode.
-				const accountId = selectedFromEntity?.id ?? fromEntity?.id;
-				const fundCurrency =
-					selectedFromEntity?.currency ?? fromEntity?.currency ?? currency;
-				if (accountId) {
-					const releases = buildSavingsReleases({
-						accountId,
-						currency: fundCurrency,
-						timestamp,
-						funded: fundingRef.current?.getFundedReservations() ?? [],
-					});
-					if (releases.length > 0) await createTransactionBatch(releases);
-				}
+			switch (plan.kind) {
+				case 'invalid':
+					if (plan.reason === 'invalid-amount' && practice)
+						setSubmitError('Enter a valid amount or expression.');
+					setIsSubmitting(false);
+					return false;
+				case 'split-replace':
+					await replaceTransactionWithSplit(plan.originalId, plan.rows);
+					break;
+				case 'create':
+					await createTransactionBatch(plan.transactions);
+					break;
+				case 'update':
+					if (plan.scope)
+						await updateTransactionWithScope(plan.id, plan.updates, plan.scope);
+					else await updateTransaction(plan.id, plan.updates);
+					break;
+				case 'recurring':
+					await addRecurringTransaction(plan.transaction, plan.recurrence);
+					if (plan.releases.length > 0) await createTransactionBatch(plan.releases);
+					break;
+				case 'releases-only':
+					if (plan.releases.length > 0) await createTransactionBatch(plan.releases);
+					break;
 			}
-
 			if (version === openingVersion.current) closeSaved();
 			return true;
 		} catch (error) {
