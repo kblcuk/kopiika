@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.3.42](/codeberg.org/kblcuk/kopiika/compare/v0.3.41...v0.3.42) (2026-12-19)
+
+### Fixed
+
+* Adding to a reservation no longer releases money when the app has not finished loading older transactions
+* Editing an older transaction right after launch no longer gets silently dropped
+
+### Under the hood
+
+* Internal cleanup, test reorganisation, release tooling and dependency updates
+
 ## [0.3.41](/codeberg.org/kblcuk/kopiika/compare/v0.3.40...v0.3.41) (2026-12-19)
 
 ### Bug Fixes
