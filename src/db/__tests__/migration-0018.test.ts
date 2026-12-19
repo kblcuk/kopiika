@@ -1,5 +1,5 @@
 /**
- * KII-126: Migration 0018 invariants.
+ * Migration 0018 invariants.
  *
  * Two things this test guards against regressing:
  *   1. Backfilled `updated_at`/`created_at` must NOT exceed migration time
@@ -43,7 +43,7 @@ function openWithMigrationsUpTo(stopBeforeTag: string): Database {
 	return db;
 }
 
-describe('migration 0018: add_updated_at (KII-126)', () => {
+describe('migration 0018: add_updated_at', () => {
 	test('backfilled updated_at is clamped to migration time (future timestamps do not leak)', () => {
 		const db = openWithMigrationsUpTo('0018');
 

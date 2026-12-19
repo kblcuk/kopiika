@@ -8,14 +8,14 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { relations, sql } from 'drizzle-orm';
 
-// Per-row write-time columns used by sync (KII-126, KII-96):
+// Per-row write-time columns used by sync:
 // - `created_at` is set once on insert (SQL default) and never bumped.
 // - `updated_at` defaults on insert and is bumped on every UPDATE via
 //   Drizzle's `$onUpdate`. Write helpers also pass it explicitly as a
 //   belt-and-suspenders against code paths that bypass column-level updates
 //   (e.g. `onConflictDoUpdate`).
 //
-// Hard-delete caveat (KII-96 follow-up): `transactions`, `plans`, and
+// Hard-delete caveat: `transactions`, `plans`, and
 // `market_value_snapshots` are hard-deleted (rows disappear). Sync replay
 // alone — comparing `updated_at` across devices — can't recover the
 // "this row was deleted" signal, since the row is gone. When the op-log
@@ -69,9 +69,9 @@ export const plans = sqliteTable(
 			.references(() => entities.id, { onDelete: 'cascade' }),
 		period: text('period').notNull(),
 		period_start: text('period_start').notNull(),
-		// KII-120: integer minor units (cents for EUR). Use toMinor/toMajor at the
-		// UI boundary. SUM is now exact; balance math is bit-stable across devices,
-		// which matters for KII-96 op-log replay.
+		// Integer minor units (cents for EUR). Use toMinor/toMajor at the UI
+		// boundary. SUM is exact; balance math is bit-stable across devices, which
+		// matters for op-log replay.
 		planned_amount_minor: integer('planned_amount_minor').notNull(),
 		created_at: createdAt(),
 		updated_at: updatedAt(),
@@ -94,14 +94,14 @@ export const transactions = sqliteTable(
 		to_entity_id: text('to_entity_id')
 			.notNull()
 			.references(() => entities.id),
-		// KII-120: see plans.planned_amount_minor for rationale.
+		// See plans.planned_amount_minor for rationale.
 		amount_minor: integer('amount_minor').notNull(),
 		currency: text('currency').notNull(),
 		timestamp: integer('timestamp').notNull(),
 		note: text('note'),
 		// No FK constraint: transactions can outlive a soft-deleted template
 		series_id: text('series_id'),
-		// KII-146: groups the N legs of one split transaction so bank-CSV
+		// Groups the N legs of one split transaction so bank-CSV
 		// reconciliation can fold them back into the single charge the bank
 		// reported. No FK (it references no table) and no index (reconcile groups
 		// in memory over rows it already loaded). Null = not part of a split.
@@ -131,7 +131,7 @@ export const recurrenceTemplates = sqliteTable(
 		to_entity_id: text('to_entity_id')
 			.notNull()
 			.references(() => entities.id),
-		// KII-120: see plans.planned_amount_minor for rationale.
+		// See plans.planned_amount_minor for rationale.
 		amount_minor: integer('amount_minor').notNull(),
 		currency: text('currency').notNull(),
 		note: text('note'),
@@ -148,11 +148,11 @@ export const recurrenceTemplates = sqliteTable(
 	(table) => [index('idx_recurrence_templates_deleted').on(table.is_deleted)]
 );
 
-// KII-123: Exclusions live in their own table so:
+// Exclusions live in their own table so:
 //   1. Adding an exclusion is a single INSERT (no JSON read-modify-write race
 //      between background notification confirms and foreground user actions).
 //   2. Concurrent inserts on multiple devices produce a clean set-union
-//      (composite PK + INSERT OR IGNORE) for op-log replay (KII-96).
+//      (composite PK + INSERT OR IGNORE) for op-log replay.
 export const recurrenceExclusions = sqliteTable(
 	'recurrence_exclusions',
 	{
@@ -175,7 +175,7 @@ export const marketValueSnapshots = sqliteTable(
 		entity_id: text('entity_id')
 			.notNull()
 			.references(() => entities.id, { onDelete: 'cascade' }),
-		// KII-120: see plans.planned_amount_minor for rationale.
+		// See plans.planned_amount_minor for rationale.
 		amount_minor: integer('amount_minor').notNull(),
 		currency: text('currency').notNull(),
 		date: integer('date').notNull(),

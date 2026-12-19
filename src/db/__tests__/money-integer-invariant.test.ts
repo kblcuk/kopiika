@@ -8,7 +8,7 @@ import { resetDrizzleDb } from '../drizzle-client';
 import type { Entity, Transaction, Plan, MarketValueSnapshot } from '@/src/types';
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 
-// KII-120: every monetary field across the DB layer is integer minor units.
+// Every monetary field across the DB layer is integer minor units.
 // A non-integer slipping through (e.g. a callsite forgetting to convert from
 // a user-input float) would silently work today but accumulate ulp drift over
 // many rows — exactly the bug this migration eliminates. The four assertions
@@ -16,7 +16,7 @@ import type { RecurrenceTemplate } from '@/src/types/recurrence';
 //
 // If one of these starts failing, look for a write site passing a float (e.g.
 // `amount_minor: someUserInputNumber` without `toMinor`).
-describe('KII-120 integer-minor-unit invariant', () => {
+describe('integer-minor-unit invariant', () => {
 	beforeEach(() => {
 		resetDrizzleDb();
 	});
@@ -145,7 +145,7 @@ describe('KII-120 integer-minor-unit invariant', () => {
 		await createEntity(from);
 		await createEntity(to);
 
-		// Many small rows — pre-KII-120 a float SUM would drift here.
+		// Many small rows — a float SUM would drift here.
 		const batch: Transaction[] = [];
 		for (let i = 0; i < 500; i++) {
 			batch.push({

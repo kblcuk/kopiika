@@ -1,6 +1,6 @@
 /**
- * KII-126: every DB mutation must advance `updated_at` so the household
- * sync op-log (KII-96) can order concurrent edits. `created_at` is set on
+ * Every DB mutation must advance `updated_at` so the household
+ * sync op-log can order concurrent edits. `created_at` is set on
  * insert and must never be bumped by an UPDATE — that distinction is what
  * lets a freshly-restored device preserve cross-device "first written"
  * time vs "last touched on this device" time.
@@ -84,7 +84,7 @@ const baseTemplate = (
 	...overrides,
 });
 
-describe('updated_at advances on every mutation (KII-126)', () => {
+describe('updated_at advances on every mutation', () => {
 	beforeEach(async () => {
 		resetDrizzleDb();
 		// Two entities used by transactions and templates.
@@ -238,11 +238,10 @@ describe('updated_at advances on every mutation (KII-126)', () => {
 		});
 
 		test('replaceTransactionAtomic stamps new rows and writes the exclusion', async () => {
-			// KII-123: the exclusion side-effect now writes to the normalized
-			// `recurrence_exclusions` table instead of mutating the template's
-			// JSON column. The template's `updated_at` is intentionally NOT
-			// bumped — the exclusion row's own existence is the change-tracked
-			// unit (sync replay relies on it).
+			// The exclusion side-effect writes to the normalized `recurrence_exclusions`
+			// table, not the template row. The template's `updated_at` is intentionally
+			// NOT bumped — the exclusion row's own existence is the change-tracked unit
+			// (sync replay relies on it).
 			const { getExclusionsForTemplate } = await import('../recurrence-exclusions');
 			await createRecurrenceTemplate(baseTemplate('tpl-1'));
 			await createTransaction(baseTransaction('t1', { series_id: 'tpl-1' }));
@@ -314,14 +313,14 @@ describe('updated_at advances on every mutation (KII-126)', () => {
 			expect(after?.updated_at).toBeGreaterThan(before!.updated_at as number);
 		});
 
-		// KII-123: `addExclusion` writes to the normalized `recurrence_exclusions`
+		// `addExclusion` writes to the normalized `recurrence_exclusions`
 		// table — it deliberately does NOT bump the template's `updated_at`. The
-		// new exclusion's own row is the change-tracked unit for sync replay
-		// (KII-96); double-stamping the template would mean every concurrent
+		// new exclusion's own row is the change-tracked unit for sync replay;
+		// double-stamping the template would mean every concurrent
 		// addExclusion still has a read-modify-write contention point.
 	});
 
-	describe('created_at is immutable on update (KII-126)', () => {
+	describe('created_at is immutable on update', () => {
 		test('updateTransaction silently drops a hostile created_at in the payload', async () => {
 			await createTransaction(baseTransaction('t1'));
 			const before = (await getAllTransactions()).find((t) => t.id === 't1')!;

@@ -19,7 +19,7 @@ import { transactions, recurrenceTemplates, recurrenceExclusions } from './drizz
 
 /**
  * Shape used by `update*` helpers. Forbidding `id`, `created_at`, and
- * `updated_at` at the type level (KII-126) prevents a spread-style caller
+ * `updated_at` at the type level prevents a spread-style caller
  * from accidentally rewriting write-time metadata. `updated_at` is owned
  * by the helper; `created_at` must never change after insert.
  */
@@ -48,7 +48,7 @@ function recurrenceTemplateExists(tx: DrizzleTx, templateId: string): boolean {
 // are ordered however SQLite's index walk happens to return them, which is
 // unspecified and can differ page-to-page — exactly the property
 // getTransactionsPageAfter's keyset cursor depends on to never skip or repeat
-// a row (KII-144).
+// a row.
 export async function getAllTransactions(): Promise<Transaction[]> {
 	const db = await getDrizzleDb();
 	return await db
@@ -67,15 +67,14 @@ export async function getTransactionById(id: string): Promise<Transaction | null
 export type TransactionPageCursor = { timestamp: number; id: string };
 
 /**
- * One KEYSET-paginated page of the full-table scan, newest first (KII-144).
+ * One KEYSET-paginated page of the full-table scan, newest first.
  * `cursor` is the (timestamp, id) of the last row returned by the previous
  * page (or `null` for the first page); the next page is every row strictly
  * after that position in (timestamp DESC, id ASC) order:
  * `timestamp < cursor.timestamp OR (timestamp = cursor.timestamp AND id >
  * cursor.id)`.
  *
- * This replaced an OFFSET-based `getTransactionsPage(limit, offset)`
- * (KII-144 round 2): OFFSET repeats the whole ordering query from scratch on
+ * Not OFFSET-based: OFFSET repeats the whole ordering query from scratch on
  * every page, so a row inserted or deleted while paging shifts every LATER
  * offset window — a delete before the cursor silently skips a row that was
  * about to be read, an insert duplicates one across two pages. A keyset
@@ -115,7 +114,7 @@ export async function getTransactionsPageAfter(
 }
 
 /**
- * Phase-1 hydration rows (KII-144): everything the balance derivation and
+ * Phase-1 hydration rows: everything the balance derivation and
  * virtual-occurrence dedup must see row-by-row — current-period rows,
  * unconfirmed rows (any age), and series occurrences (any age; an edited
  * timestamp must not hide a slot from dedup). The pre-cutoff confirmed rest
@@ -259,7 +258,7 @@ export async function deleteTransaction(
 		return;
 	}
 
-	// KII-123: When deleting one occurrence of a recurring series, the delete
+	// When deleting one occurrence of a recurring series, the delete
 	// AND the exclusion insert must be atomic. Two separate awaited calls
 	// would let a crash between them strand state — transaction row gone,
 	// exclusion never written — and the next `backfillRecurrences` would
@@ -296,7 +295,7 @@ export async function updateTransaction(
 	for (const [key, value] of Object.entries(updates)) {
 		if (value === undefined) continue;
 		// Belt-and-suspenders against `any`-typed callers bypassing the type
-		// guard (KII-126).
+		// guard.
 		if (key === 'created_at' || key === 'updated_at' || key === 'id') continue;
 		(updateData as Record<string, unknown>)[key] = value;
 	}
@@ -483,7 +482,7 @@ export async function updateTransactionNotificationId(
 
 /**
  * Set `notification_id` on many transactions in one SQLite transaction, so a
- * mid-batch failure rolls back every row (KII-177).
+ * mid-batch failure rolls back every row.
  */
 export async function updateTransactionNotificationIdsBatch(
 	updates: { id: string; notificationId: string | null }[]
@@ -530,7 +529,7 @@ export async function replaceTransactionAtomic(
 				);
 			} else {
 				// Single INSERT, idempotent via the composite PK — no read-modify-write
-				// race with concurrent confirm/delete flows (KII-123).
+				// race with concurrent confirm/delete flows.
 				tx.insert(recurrenceExclusions)
 					.values({ template_id: templateId, timestamp })
 					.onConflictDoNothing()

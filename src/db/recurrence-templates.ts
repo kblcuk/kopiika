@@ -5,12 +5,12 @@ import { recurrenceTemplates, transactions } from './drizzle-schema';
 
 /**
  * Update-input shape. Forbidding `id`, `created_at`, and `updated_at` at
- * the type level (KII-126) prevents a spread-style caller from rewriting
+ * the type level prevents a spread-style caller from rewriting
  * write-time metadata. `updated_at` is owned by the helper; `created_at`
  * must never change after insert.
  *
  * `exclusions` is also forbidden here — exclusions live in their own table
- * (KII-123) and are added via `addExclusion` in `recurrence-exclusions.ts`,
+ * and are added via `addExclusion` in `recurrence-exclusions.ts`,
  * not via a template-row update.
  */
 export type RecurrenceTemplateUpdate = Omit<
@@ -18,7 +18,7 @@ export type RecurrenceTemplateUpdate = Omit<
 	'id' | 'created_at' | 'updated_at' | 'exclusions'
 >;
 
-// KII-132: `is_deleted` alone is low-cardinality. Consider composite indexes
+// `is_deleted` alone is low-cardinality. Consider composite indexes
 // `(is_deleted, from_entity_id)` / `(is_deleted, to_entity_id)` to make
 // `getActiveTemplatesForEntity` queries cheap as the table grows.
 export async function getAllRecurrenceTemplates(): Promise<RecurrenceTemplate[]> {
@@ -72,7 +72,7 @@ export async function updateRecurrenceTemplate(
 	const updateData: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(updates)) {
 		if (value === undefined) continue;
-		// Belt-and-suspenders against `any`-typed callers (KII-126, KII-123).
+		// Belt-and-suspenders against `any`-typed callers.
 		if (key === 'created_at' || key === 'updated_at' || key === 'id' || key === 'exclusions')
 			continue;
 		updateData[key] = value;
@@ -90,15 +90,15 @@ export async function updateRecurrenceTemplate(
 /**
  * Delete each series' occurrences from `fromTimestamp` onward and retire its
  * template, all in a single SQLite transaction. Committed separately, a failure
- * in between left the occurrences gone but the template active and unbounded,
- * so backfill re-materialized them on next launch (KII-198). Batching several
+ * in between would leave the occurrences gone but the template active and
+ * unbounded, so backfill would re-materialize them on next launch. Batching several
  * series keeps a mid-way failure from committing the earlier ones while the
- * store still shows them (KII-199).
+ * store still shows them.
  *
  * - `'end_date'` (recurrence.delete_future): end the series at its last
  *   surviving occurrence, or soft-delete it when none survive. The survivor is
  *   read here rather than from the store, whose transactions can still be the
- *   partial phase-1 snapshot (KII-144).
+ *   partial phase-1 snapshot.
  * - `'soft_delete'` (recurrence.deactivate): soft-delete unconditionally.
  *
  * The `is_deleted = false` guard lives in the UPDATE itself, so a missing or

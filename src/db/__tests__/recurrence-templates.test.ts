@@ -148,9 +148,9 @@ describe('recurrence-templates.ts', () => {
 			expect(await getTransactionsBySeriesId('rec-2')).toEqual([]);
 		});
 
-		// KII-198: the occurrence delete and the template write used to commit
-		// separately, so a failure in between left the occurrences gone and the
-		// template active and unbounded. A trigger aborts the template write; the
+		// The occurrence delete and the template write share one transaction, so a
+		// failure in between must not leave the occurrences gone and the template
+		// active and unbounded. A trigger aborts the template write; the
 		// occurrence delete must roll back with it.
 		test.each(['end_date', 'soft_delete'] as const)(
 			"'%s' is atomic: a failed template write rolls back the occurrence delete",
@@ -172,8 +172,6 @@ describe('recurrence-templates.ts', () => {
 			}
 		);
 
-		// KII-199: a failure on a later series must roll back the earlier ones,
-		// which used to commit in their own transaction.
 		test('a failure on a later series rolls back the earlier ones', async () => {
 			await createRecurrenceTemplate({ ...baseTemplate, id: 'rec-2', updated_at: 1 });
 			const db = await getDrizzleDb();
@@ -210,8 +208,8 @@ describe('recurrence-templates.ts', () => {
 		expect(await getExclusionsForTemplate('rec-1')).toEqual([1000]);
 	});
 
-	test('concurrent addExclusion calls produce the set-union of all timestamps (KII-123)', async () => {
-		// Regression for the pre-KII-123 race: two read-modify-write callers
+	test('concurrent addExclusion calls produce the set-union of all timestamps', async () => {
+		// Regression for the old JSON-column race: two read-modify-write callers
 		// could each parse the same JSON snapshot, append, and stringify back —
 		// the second writer would clobber the first's addition. With the
 		// normalized table + composite PK, the DB merges concurrent inserts as

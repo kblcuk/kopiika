@@ -5,7 +5,7 @@ import { marketValueSnapshots } from './drizzle-schema';
 
 /**
  * Update-input shape for partial updates. Forbidding `created_at`/`updated_at`
- * at the type level prevents accidental rewrite of write-time metadata (KII-126).
+ * at the type level prevents accidental rewrite of write-time metadata.
  */
 export type MarketValueSnapshotUpdate = { amount_minor?: number; date?: number };
 

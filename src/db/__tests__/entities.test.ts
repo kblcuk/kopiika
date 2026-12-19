@@ -660,12 +660,10 @@ describe('entities.ts', () => {
 			expect(await getEntityById('c')).toMatchObject({ row: 0, position: 0 });
 		});
 
-		// KII-119: previously the loop was N sequential awaits with no transaction,
-		// so a failure mid-loop left the grid in a half-updated state. The fix
-		// wraps the loop in a single drizzle transaction; a NOT NULL violation on
-		// the second update here forces a rollback of the first. If anyone
-		// refactors back to per-statement awaits, the first update commits and
-		// this test fails.
+		// The loop runs in a single drizzle transaction, so a failure mid-loop
+		// cannot leave the grid half-updated: a NOT NULL violation on the second
+		// update here forces a rollback of the first. Per-statement awaits would
+		// commit the first update and fail this test.
 		test('is atomic: mid-loop failure preserves all prior positions', async () => {
 			await createEntity(baseEntity('a', 0, 0));
 			await createEntity(baseEntity('b', 0, 1));
@@ -728,9 +726,10 @@ describe('entities.ts', () => {
 			});
 		});
 
-		// KII-177: the soft-delete and the reindex used to commit separately, so a
-		// reindex failure left the entity deleted with a gap in its row. A trigger
-		// aborts the reindex of 'c'; the soft-delete of 'a' must roll back too.
+		// The soft-delete and the reindex share one transaction, so a reindex
+		// failure must not leave the entity deleted with a gap in its row. A
+		// trigger aborts the reindex of 'c'; the soft-delete of 'a' must roll back
+		// too.
 		test('is atomic: a reindex failure rolls back the soft-delete', async () => {
 			await createEntity(category('a', 0, 0));
 			await createEntity(category('b', 0, 1));

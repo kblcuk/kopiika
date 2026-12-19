@@ -6,7 +6,7 @@ import { recurrenceExclusions } from './drizzle-schema';
  * Insert (template_id, timestamp). Idempotent thanks to the composite PK +
  * INSERT OR IGNORE — calling twice with the same args is a no-op and produces
  * the same on-disk state as a single call. Concurrent callers therefore
- * converge on the set-union of all attempted timestamps (KII-123).
+ * converge on the set-union of all attempted timestamps.
  */
 export async function addExclusion(templateId: string, timestamp: number): Promise<void> {
 	const db = await getDrizzleDb();

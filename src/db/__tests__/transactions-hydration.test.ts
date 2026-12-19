@@ -14,7 +14,7 @@ import { partitionForPhase1 } from '@/src/store/hydration-seed';
 describe('transactions.ts', () => {
 	beforeEach(resetWithTestEntities);
 
-	describe('phase-1 hydration queries (KII-144)', () => {
+	describe('phase-1 hydration queries', () => {
 		const CUTOFF = 1_750_000_000_000;
 
 		const mk = (over: Partial<Transaction>): Transaction => ({
@@ -89,7 +89,7 @@ describe('transactions.ts', () => {
 		});
 	});
 
-	describe('getTransactionsPageAfter (KII-144 round 2 — keyset pagination)', () => {
+	describe('getTransactionsPageAfter (keyset pagination)', () => {
 		// Distinct timestamps so newest-first order is unambiguous.
 		const rows: Transaction[] = [
 			{
@@ -175,7 +175,7 @@ describe('transactions.ts', () => {
 		});
 	});
 
-	describe('tied-timestamp ordering (KII-144 round 2)', () => {
+	describe('tied-timestamp ordering', () => {
 		// Three rows sharing one timestamp — batch imports and backfill commonly
 		// stamp several rows with a single `Date.now()`. `id ASC` is the
 		// deterministic tiebreaker both getAllTransactions() and

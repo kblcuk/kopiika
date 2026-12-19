@@ -26,7 +26,7 @@ export async function getEntityById(id: string): Promise<Entity | null> {
 /**
  * Insert an entity. Returns the persisted row, including DB-stamped
  * `created_at`/`updated_at`, so callers (e.g. the store) can mirror the
- * exact persisted timestamps in their in-memory state (KII-126).
+ * exact persisted timestamps in their in-memory state.
  */
 export async function createEntity(entity: Entity): Promise<Entity> {
 	const db = await getDrizzleDb();
@@ -55,7 +55,7 @@ export async function createEntity(entity: Entity): Promise<Entity> {
 
 /**
  * Update an entity. `created_at` is deliberately not in the SET clause — an
- * UPDATE can never bump it (KII-126). Returns the stamped row.
+ * UPDATE can never bump it. Returns the stamped row.
  */
 export async function updateEntity(
 	entity: Entity,
@@ -159,7 +159,7 @@ function applyEntityPositions(
  * Atomically set (or clear) the default account. Clearing all other accounts'
  * `is_default` and promoting the new one happen inside a single transaction —
  * either both apply or neither. Pass `null` to clear all defaults. Throws if
- * `accountId` does not refer to an existing account (KII-113). Returns the
+ * `accountId` does not refer to an existing account. Returns the
  * stamped rows touched by the operation so callers can mirror them.
  */
 export async function setDefaultAccount(accountId: string | null): Promise<Entity[]> {
@@ -200,7 +200,7 @@ export async function setDefaultAccount(accountId: string | null): Promise<Entit
 
 /**
  * Soft-delete an entity and reindex remaining entities in the same row, in a
- * single SQLite transaction so a failure can't leave a position gap (KII-177).
+ * single SQLite transaction so a failure can't leave a position gap.
  * Only entities whose position actually shifts are rewritten and returned, so
  * callers can replace the affected slice of in-memory state with the stamped rows.
  */

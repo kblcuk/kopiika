@@ -1,5 +1,5 @@
 /**
- * KII-136: Migration 0021 — drop legacy materialized FUTURE recurrence
+ * Migration 0021 — drop legacy materialized FUTURE recurrence
  * occurrences.
  *
  * Before de-materialization, future recurring occurrences were stored as real
@@ -46,7 +46,7 @@ function openWithMigrationsUpTo(stopBeforeTag: string): Database {
 
 const DAY = 86_400_000;
 
-describe('migration 0021: cleanup_legacy_future_occurrences (KII-136)', () => {
+describe('migration 0021: cleanup_legacy_future_occurrences', () => {
 	test('deletes only unconfirmed future series rows, preserving real history and one-offs', () => {
 		const db = openWithMigrationsUpTo('0021');
 		db.run(`INSERT INTO entities (id, type, name, currency, "order", row, position)

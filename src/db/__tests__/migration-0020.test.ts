@@ -1,5 +1,5 @@
 /**
- * KII-120: Migration 0020 invariants.
+ * Migration 0020 invariants.
  *
  * The migration converts every monetary REAL column to INTEGER minor units
  * (cents for EUR). This test seeds pre-0020 data with intentionally drifty
@@ -64,7 +64,7 @@ function columnType(db: Database, table: string, column: string): string {
 	return col.type.toLowerCase();
 }
 
-describe('migration 0020: money_to_minor_units (KII-120)', () => {
+describe('migration 0020: money_to_minor_units', () => {
 	test('every monetary column is INTEGER (not REAL) post-migration', () => {
 		const db = openWithMigrationsUpTo('0020');
 		applyMigration(db, '0020_money_to_minor_units.sql');

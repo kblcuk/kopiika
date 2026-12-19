@@ -85,7 +85,7 @@ describe('transactions.ts', () => {
 			expect(result.length).toBe(2);
 		});
 
-		test('createTransactionBatch surfaces errors thrown inside the transaction (KII-115)', async () => {
+		test('createTransactionBatch surfaces errors thrown inside the transaction', async () => {
 			const dupId = 'kii-115-dup';
 			const batch: Transaction[] = [
 				{
@@ -319,7 +319,7 @@ describe('transactions.ts', () => {
 		});
 	});
 
-	// KII-123: deleting a recurrence occurrence must atomically (a) remove the
+	// Deleting a recurrence occurrence must atomically (a) remove the
 	// transaction row and (b) record the exclusion, otherwise a crash between
 	// the two steps would let backfill resurrect the deleted occurrence.
 	describe('deleteTransaction with seriesExclusion', () => {

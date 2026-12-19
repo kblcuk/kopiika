@@ -187,9 +187,9 @@ describe('transactions.ts', () => {
 			expect(all.find((t) => t.id === 'notif-batch-1')?.notification_id).toBe('notif-a');
 			expect(all.find((t) => t.id === 'notif-batch-2')?.notification_id).toBe('notif-b');
 		});
-		// KII-177: the batch used to await each UPDATE separately, so a failure
-		// midway left earlier rows committed. A trigger aborts the second update;
-		// the first must roll back with it.
+		// The batch runs in one transaction, so a failure midway must not leave
+		// earlier rows committed. A trigger aborts the second update; the first
+		// must roll back with it.
 		test('updateTransactionNotificationIdsBatch is atomic: a mid-batch failure rolls back every row', async () => {
 			const [first] = await createTransactionBatch([
 				{

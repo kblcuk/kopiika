@@ -1,5 +1,5 @@
 /**
- * KII-123: Migration 0019 invariants — normalize recurrence exclusions.
+ * Migration 0019 invariants — normalize recurrence exclusions.
  *
  * Two behaviours this test pins down:
  *   1. Existing JSON-blob exclusions on `recurrence_templates.exclusions` are
@@ -40,7 +40,7 @@ function openWithMigrationsUpTo(stopBeforeTag: string): Database {
 	return db;
 }
 
-describe('migration 0019: recurrence_exclusions_table (KII-123)', () => {
+describe('migration 0019: recurrence_exclusions_table', () => {
 	test('backfills JSON exclusions into the normalized table, one row per timestamp', () => {
 		const db = openWithMigrationsUpTo('0019');
 		db.run(`INSERT INTO entities (id, type, name, currency, "order", row, position)

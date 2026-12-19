@@ -23,7 +23,7 @@ export async function getPlanForEntity(
 
 /**
  * Insert-or-update a plan. Returns the persisted row, including DB-stamped
- * timestamps (KII-126). `onConflictDoUpdate` bypasses Drizzle's `$onUpdate`,
+ * timestamps. `onConflictDoUpdate` bypasses Drizzle's `$onUpdate`,
  * so `updated_at` is set explicitly on both code paths.
  */
 export async function upsertPlan(plan: Plan): Promise<Plan> {

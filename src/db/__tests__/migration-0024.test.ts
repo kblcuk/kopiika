@@ -1,5 +1,5 @@
 /**
- * KII-146: Migration 0024 — backfill `split_id` on pre-existing split legs.
+ * Migration 0024 — backfill `split_id` on pre-existing split legs.
  *
  * A split was stored as N rows sharing `from_entity_id` + `timestamp` + `note`
  * with pairwise-distinct categories. The backfill reproduces exactly the
@@ -81,7 +81,7 @@ function splitIdOf(db: Database, id: string): string | null {
 	);
 }
 
-describe('migration 0024: backfill_split_id (KII-146)', () => {
+describe('migration 0024: backfill_split_id', () => {
 	test('stamps one shared id on a genuine split', () => {
 		const db = openWithMigrationsUpTo('0024');
 		seed(db);
