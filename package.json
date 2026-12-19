@@ -24,7 +24,8 @@
 		"types": "tsgo --noEmit",
 		"unused": "knip --include exports,types",
 		"ticket-ids": "git grep -nwE 'KII-[0-9]+' -- '*.ts' '*.tsx' '*.js' '*.mjs'; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && echo 'Ticket ids go in the branch, commit and PR, not in code: see AGENTS.md.' >&2; exit 1",
-		"checks": "bun run lint && bun run ticket-ids && bun run fmt:check && bun run types && bun run unused",
+		"file-length": "bun scripts/check-file-length.ts",
+		"checks": "bun run lint && bun run ticket-ids && bun run fmt:check && bun run types && bun run unused && bun run file-length",
 		"release:check": "bun scripts/check-version-sync.mjs"
 	},
 	"commit-and-tag-version": {

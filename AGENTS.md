@@ -67,9 +67,9 @@ predates these rules, so do not match it.
   idea is the cruft this repo accumulates.
 - **A file past ~600 lines, or a function past a screen, is a split decision.** Make it in the
   PR description either way. "This PR adds only a few lines" is not a reason to say no: it
-  was true of every PR that grew the file. **Past ~1000 lines a file does not grow at all**,
-  test files included: move what you touch into a sibling file first, or name the open
-  ticket that owns the split.
+  was true of every PR that grew the file. **No `.ts`/`.tsx` file passes 1000 lines**, test
+  files included: `bun run checks` fails (`scripts/check-file-length.ts`). Move what you
+  touch into a sibling file first.
 - **Point at the file that holds a fact instead of copying it.** Link `package.json`,
   `mise.toml` or the schema, not a version table or a column list.
 - **Simplify what you touched.** For anything beyond a one-file fix, run `/simplify` on the
