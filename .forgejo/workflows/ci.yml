@@ -16,11 +16,13 @@ jobs:
         container:
             image: node:lts-bookworm-slim
         steps:
-            - name: Checkout
-              uses: https://code.forgejo.org/actions/checkout@v7
-
+            # Before checkout: with no git on PATH, actions/checkout downloads an
+            # archive without .git, and `bun run checks` needs `git grep`.
             - name: Install OS dependencies (curl et al)
               run: apt-get update -qq && apt-get install -y -qq curl git unzip > /dev/null
+
+            - name: Checkout
+              uses: https://code.forgejo.org/actions/checkout@v7
 
             - name: Install bun
               run: |

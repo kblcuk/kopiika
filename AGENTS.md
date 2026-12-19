@@ -100,11 +100,11 @@ version, so where that version is the bug, say so.
   not "this used to read the store until we found the bug". How the bug was found belongs in
   the commit message and the PR, which `git blame` reaches.
 - **No ticket ids in code**: not in a comment, a test name or a log line. The branch, commit
-  and PR link the ticket. Docs and Markdown may cite tickets as evidence.
+  and PR link the ticket. Docs and Markdown may cite tickets as evidence. `bun run checks`
+  fails on a `KII-` id in a `.ts`, `.tsx`, `.js` or `.mjs` file.
 - **Nothing a reader can see anyway**: the next line restated, a name or type spelled out,
   or a review round ("the fix", "correction 2") only the PR thread explains.
-- Hundreds of ticket ids and retold fixes predate this rule. Do not match them; trim the ones
-  in lines you touch.
+- Many retold fixes predate this rule. Do not match them; trim the ones in lines you touch.
 
 ## Shipping a change
 
