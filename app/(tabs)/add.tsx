@@ -7,7 +7,7 @@ import { getQuickAddKind } from '@/src/utils/quick-add-kinds';
 
 export default function AddScreen() {
 	const router = useRouter();
-	// Which "+" mini-menu row opened this screen (KII-161). Anything
+	// Which "+" mini-menu row opened this screen. Anything
 	// unrecognised degrades to Expense — the behaviour the button had before
 	// the menu existed.
 	const { kind } = useLocalSearchParams<{ kind?: string }>();

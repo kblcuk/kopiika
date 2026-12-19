@@ -47,8 +47,8 @@ import { syncScheduledReminders } from '@/src/services/reminders';
 import { registerBackgroundTask, unregisterBackgroundTask } from '@/src/services/background-task';
 
 export default function SettingsScreen() {
-	// KII-132: bare `useStore()` re-renders on every store change. Switch to
-	// `useShallow` selector — settings doesn't need fine-grained reactivity.
+	// Select with `useShallow`: a bare `useStore()` re-renders on every store
+	// change, and settings doesn't need fine-grained reactivity.
 	const {
 		entities,
 		transactions,
@@ -88,7 +88,7 @@ export default function SettingsScreen() {
 				await setLastBackgroundNotificationKey(null);
 				// Nothing is scheduled any more, so the fingerprint must not claim
 				// otherwise — a re-enable that computes the same schedule would
-				// short-circuit the sweep and schedule nothing at all (KII-159).
+				// short-circuit the sweep and schedule nothing at all.
 				await setScheduledReminderKey(null);
 
 				const existingNotificationIds = transactions
@@ -131,7 +131,7 @@ export default function SettingsScreen() {
 		}
 	};
 
-	// KII-155: a currency change relabels every existing row. Amounts are not
+	// A currency change relabels every existing row. Amounts are not
 	// converted, so the confirm has to say what actually happens to the numbers.
 	const handleCurrencySelect = (code: string) => {
 		if (code === appCurrency) return;
@@ -207,7 +207,7 @@ export default function SettingsScreen() {
 
 	const handleExport = async () => {
 		try {
-			// KII-144: block until the phase-2 background hydration completes —
+			// Block until the phase-2 background hydration completes —
 			// exporting mid-window would write a CSV missing all pre-period
 			// history (it's only visible via `balanceSeed`, not
 			// `state.transactions`, until the full-table swap lands). Resolves
@@ -303,9 +303,8 @@ export default function SettingsScreen() {
 		const runReset = async () => {
 			try {
 				// Wipe through the same FK-safe bulk-delete path CSV import uses.
-				// `resetDrizzleDb()` used to live here, but it's a no-op on native
-				// (KII-122) — the button cancelled notifications and then re-hydrated
-				// the untouched database. `replaceAllData` cancels notifications and
+				// Not `resetDrizzleDb()`: it is a no-op on native and leaves the
+				// database untouched. `replaceAllData` cancels notifications and
 				// clears the badge itself; `initialize()` re-creates the system
 				// balance-adjustment entity the wipe removed.
 				await replaceAllData([], [], [], [], []);
@@ -440,7 +439,7 @@ export default function SettingsScreen() {
 							onValueChange={(enabled) => {
 								void handleToggleReminders(enabled);
 							}}
-							// KII-132: brand orange hardcoded here and in `app/(tabs)/_layout.tsx`.
+							// Brand orange hardcoded here and in `app/(tabs)/_layout.tsx`.
 							// Pull from `src/theme/colors` so the brand color lives in one place.
 							trackColor={{ false: '#D1CBC0', true: '#D4652F' }}
 							thumbColor="#FFFBF5"
@@ -456,7 +455,7 @@ export default function SettingsScreen() {
 				<View className="mb-6 overflow-hidden rounded-lg bg-paper-100">
 					<Pressable
 						testID={TestIDs.settings.helpRow}
-						// KII-132: `as never` defeats expo-router's typed-route check. Use the
+						// `as never` defeats expo-router's typed-route check. Use the
 						// typed route form (typed `Href` for `/help`) and drop the cast.
 						onPress={() => router.push('/help' as never)}
 						className="flex-row items-center justify-between border-b border-paper-300 px-4 py-3.5 active:bg-paper-200"

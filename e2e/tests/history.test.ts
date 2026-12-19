@@ -203,7 +203,7 @@ describe('History', () => {
 		await returnToHome();
 	});
 
-	// ── Confirm pill on recurring transaction (KII-106) ─────────────────────
+	// ── Confirm pill on recurring transaction ─────────────────────
 
 	// On Android, the Confirm pill (a RN Pressable) used to compete with the
 	// row's RNGH tap gesture: tapping it confirmed the tx AND opened the
@@ -289,7 +289,7 @@ describe('History', () => {
 		await expectAmount('Groceries', balanceAfterCreate - 55);
 	});
 
-	// KII-154: long-press replaces what a tap used to do. Pass an explicit
+	// Long-press opens History. Pass an explicit
 	// duration rather than relying on Detox's default — the gesture arms at
 	// ~600ms (450ms after the drag lifts the bubble at 150ms).
 	//

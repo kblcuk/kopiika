@@ -93,7 +93,7 @@ describe('SettingsScreen', () => {
 		setAppCurrency: jest.Mock;
 		bubbleGestureMode: BubbleGestureMode;
 		setBubbleGestureMode: jest.Mock;
-		// KII-144: handleExport awaits this before reading fresh state.
+		// handleExport awaits this before reading fresh state.
 		whenFullyHydrated: jest.Mock;
 	};
 
@@ -179,7 +179,7 @@ describe('SettingsScreen', () => {
 			expect(unregisterBackgroundTask).toHaveBeenCalled();
 			expect(setLastBackgroundNotificationKey).toHaveBeenCalledWith(null);
 			// Without this a re-enable could compute the same fingerprint, skip the
-			// sweep, and schedule nothing at all (KII-159).
+			// sweep, and schedule nothing at all.
 			expect(setScheduledReminderKey).toHaveBeenCalledWith(null);
 			expect(updateTransactionNotificationIdsBatch).toHaveBeenCalledWith([
 				{ id: 'tx-1', notificationId: null },
@@ -216,7 +216,7 @@ describe('SettingsScreen', () => {
 			expect(requestPermission).toHaveBeenCalled();
 			expect(setHasRequestedPermission).toHaveBeenCalledWith(true);
 			// Templates are part of the sweep's input: future recurring occurrences
-			// are virtual and would otherwise be invisible to the scheduler (KII-159).
+			// are virtual and would otherwise be invisible to the scheduler.
 			expect(syncScheduledReminders).toHaveBeenCalledWith(
 				storeState.recurrenceTemplates,
 				storeState.transactions,
@@ -245,7 +245,7 @@ describe('SettingsScreen', () => {
 
 			await waitFor(() => {
 				// The wipe has to go through the FK-safe bulk-delete path, not the
-				// native `resetDrizzleDb` no-op that silently kept the data (KII-122).
+				// native `resetDrizzleDb` no-op that silently kept the data.
 				expect(storeState.replaceAllData).toHaveBeenCalledWith([], [], [], [], []);
 				expect(storeState.initialize).toHaveBeenCalled();
 			});
@@ -285,7 +285,7 @@ describe('SettingsScreen', () => {
 		}
 	});
 
-	test('says amounts are not converted, with a precision-correct example (KII-166)', async () => {
+	test('says amounts are not converted, with a precision-correct example', async () => {
 		const alertSpy = jest.spyOn(Alert, 'alert');
 		try {
 			const { getByTestId } = await renderSettings();
@@ -343,7 +343,7 @@ describe('SettingsScreen', () => {
 		}
 	});
 
-	test('shows an error alert when changing currency fails (KII-166)', async () => {
+	test('shows an error alert when changing currency fails', async () => {
 		const alertSpy = jest
 			.spyOn(Alert, 'alert')
 			.mockImplementation((_title, _message, buttons) => {
@@ -367,7 +367,7 @@ describe('SettingsScreen', () => {
 		}
 	});
 
-	test('exporting waits for full hydration and exports fresh state, not the closure captured at render time (KII-144)', async () => {
+	test('exporting waits for full hydration and exports fresh state, not the closure captured at render time', async () => {
 		jest.mocked(getRemindersEnabled).mockResolvedValue(true);
 
 		// Hydration is still in flight when the export button is pressed: the

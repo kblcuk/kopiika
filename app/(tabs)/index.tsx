@@ -49,7 +49,7 @@ import { useShallow } from 'zustand/react/shallow';
 export default function HomeScreen() {
 	const router = useRouter();
 
-	// KII-144: categories + savings are the two heaviest sections (~73% of the
+	// Categories + savings are the two heaviest sections (~73% of the
 	// board's mount cost). Defer them one frame at a time so the first frame only
 	// pays for income + accounts; skeletons hold their space meanwhile.
 	const revealed = useStaggeredReveal(2);
@@ -74,11 +74,11 @@ export default function HomeScreen() {
 		updateSectionMaxOffset,
 	} = useDragAutoScroll(sectionsActive);
 
-	// KII-132: bare `useStore()` subscribed to every store change, re-rendering
-	// the home screen (and re-deriving all four balance hooks) on any unrelated
-	// mutation — including the several fired during startup. Select only the
-	// fields this screen reads via `useShallow` so it re-renders only when those
-	// change. Actions are stable references, so including them is free.
+	// Select only the fields this screen reads via `useShallow`: a bare
+	// `useStore()` subscribes to every store change, re-rendering the home screen
+	// (and re-deriving all four balance hooks) on any unrelated mutation,
+	// including the several fired during startup. Actions are stable references,
+	// so including them is free.
 	const {
 		isLoading,
 		entities,
@@ -103,7 +103,7 @@ export default function HomeScreen() {
 		}))
 	);
 
-	// KII-144 round 2: permanent dev-only cold-start probes. dash-mount fires on
+	// Permanent dev-only cold-start probes. dash-mount fires on
 	// the first data-ready commit; reveal marks trace the staggered sections.
 	const dashMountLogged = useRef(false);
 	useEffect(() => {
@@ -152,7 +152,7 @@ export default function HomeScreen() {
 	const detailFlow = useEntityDetailFlow();
 	const createFlow = useEntityCreateFlow();
 
-	// KII-144: keep each modal unmounted until first opened so its render +
+	// Keep each modal unmounted until first opened so its render +
 	// native commit stay off cold start. The latch stays true afterwards, so the
 	// slide open/close animation and all behavior are unchanged for the session.
 	const transactionModalOpened = useHasOpened(transactionFlow.transactionModalProps.visible);
@@ -207,10 +207,10 @@ export default function HomeScreen() {
 		[setDraggedEntity, stopAutoScroll, allEntities, transactionFlow, reservationFlow]
 	);
 
-	// KII-154 made a tap mean "record something here" and moved the old
-	// navigate-to-history behaviour onto long-press. Testers split on which way
-	// round they want it, so the pair is a user preference: both gestures route
-	// through `actionForGesture`, which guarantees they never collide.
+	// By default a tap means "record something here" and a long-press navigates
+	// to history. Testers split on which way round they want it, so the pair is a
+	// user preference: both gestures route through `actionForGesture`, which
+	// guarantees they never collide.
 	const openAddFlow = useCallback(
 		(entity: EntityWithBalance) => {
 			const flow = resolveBubbleAddFlow(entity, { entities: allEntities });
@@ -354,7 +354,7 @@ export default function HomeScreen() {
 		toggleIncomeVisible();
 	}, [toggleIncomeVisible]);
 
-	// KII-148: edit mode warms the whole board toward the accent so it reads as a
+	// Edit mode warms the whole board toward the accent so it reads as a
 	// different mode from plain recording — see `paper.edit` for how far that can
 	// go before the bubble amounts stop clearing AA. Driven off one shared value so
 	// the change eases rather than snapping; `backgroundColor` is the only key on

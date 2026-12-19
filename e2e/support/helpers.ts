@@ -3,9 +3,8 @@ import { openDeepLink } from './deep-link';
 import { TestIDs } from './test-ids';
 import type { QuickAddKind } from '@/src/utils/quick-add-kinds';
 
-// KII-120: previously imported from `src/utils/format` — the helper was removed
-// when monetary fields moved to integer minor units. The UI still displays
-// major-unit decimal strings, so we keep a small local rounding helper here.
+// Monetary fields are integer minor units, but the UI displays major-unit
+// decimal strings, so keep a small local rounding helper here.
 function roundMoney(value: number): number {
 	return Math.round(value * 100) / 100;
 }
@@ -146,7 +145,7 @@ export async function tapUntilGone(
 	throw lastError ?? new Error('tapUntilGone: timed out');
 }
 
-// Opens the [+] mini-menu and picks a row (KII-161). The menu is a native
+// Opens the [+] mini-menu and picks a row. The menu is a native
 // modal that fades in over the tab bar, so the option tap is retried until the
 // form behind it is up — sync is off suite-wide and a tap issued mid-fade is
 // dropped.

@@ -25,8 +25,7 @@ export default function TabLayout() {
 	const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [menuVisible, setMenuVisible] = useState(false);
 	// Distance from the bottom of the screen to the top of the "+" button, so
-	// the menu can sit right above it without a hardcoded tab-bar height
-	// (KII-161).
+	// the menu can sit right above it without a hardcoded tab-bar height.
 	//
 	// Both terms come from `measureInWindow`, deliberately: on Android its
 	// origin sits below the status bar while `onLayout` and `Dimensions.window`
@@ -146,7 +145,7 @@ export default function TabLayout() {
 										width: 52,
 										height: 52,
 										borderRadius: 26,
-										// KII-132: brand orange hardcoded here and in
+										// Brand orange hardcoded here and in
 										// `settings.tsx`. Move to `src/theme/colors` and
 										// reference from both.
 										backgroundColor: '#D4652F',

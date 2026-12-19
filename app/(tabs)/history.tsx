@@ -52,7 +52,7 @@ interface TransactionSection {
 	isUnconfirmed?: boolean;
 }
 
-// KII-132: `formatDayLabel`, `groupTransactionsByDay`, `parseSnapshotDateInput`
+// `formatDayLabel`, `groupTransactionsByDay`, `parseSnapshotDateInput`
 // and the other pure helpers below live in this screen module. Move to
 // `src/utils/` so they're reusable + unit-testable independently of the screen.
 function formatDayLabel(timestamp: number): string {
@@ -129,7 +129,7 @@ export default function HistoryScreen() {
 	const [editingSnapshotAmount, setEditingSnapshotAmount] = useState('');
 	const [editingSnapshotDate, setEditingSnapshotDate] = useState('');
 	// null until the user answers the scope prompt in handleEdit. Deleting from
-	// the modal now acts on this without prompting (KII-158), so a default here
+	// the modal now acts on this without prompting, so a default here
 	// would silently pick a scope nobody chose.
 	const [editScope, setEditScope] = useState<SeriesScope | null>(null);
 	const [searchQuery, setSearchQuery] = useState('');
@@ -165,7 +165,8 @@ export default function HistoryScreen() {
 	// signal and reset to defaults if none. Producers (Dashboard / Summary)
 	// set the signal right before router.push('/history'); tab-bar returns
 	// have no pending signal and land on "All Entities + current month".
-	// See KII-111 for why URL params can't drive this directly.
+	// Expo Router keeps a tab screen's route params across focuses, so URL params
+	// can't tell a fresh push from a tab-bar return.
 	useFocusEffect(
 		useCallback(() => {
 			const pending = consumePendingHistoryFilter();
@@ -178,7 +179,7 @@ export default function HistoryScreen() {
 
 	// Single memo for both past and upcoming — one Date.now() call ensures a
 	// transaction at the boundary can never fall between two different "now"
-	// snapshots and disappear from both lists (KII-73).
+	// snapshots and disappear from both lists.
 	const { filteredTransactions, upcomingTransactions, unconfirmedTransactions } = useMemo(() => {
 		const { start, end } = getPeriodRange(deferredPeriod);
 		const now = Date.now();
@@ -217,7 +218,7 @@ export default function HistoryScreen() {
 			// Search filter — match note (case-insensitive) or amount (partial,
 			// matched against the formatted major-unit string the user sees).
 			// Amount matching is separator-agnostic so dot and comma both work
-			// regardless of the device locale's decimal separator (KII-137).
+			// regardless of the device locale's decimal separator.
 			if (
 				query &&
 				!tx.note?.toLowerCase().includes(query) &&
@@ -227,7 +228,7 @@ export default function HistoryScreen() {
 			}
 
 			// Three-way split: upcoming / due-but-unconfirmed / confirmed past.
-			// Due-ness is a civil-day comparison (KII-159), so an occurrence dated
+			// Due-ness is a civil-day comparison, so an occurrence dated
 			// today is confirmable from midnight rather than from its inherited
 			// time-of-day.
 			if (!isDue(tx.timestamp, now)) {

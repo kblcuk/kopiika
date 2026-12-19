@@ -179,7 +179,7 @@ jest.mock('@/src/components', () => {
 				<Text testID={`skeleton-${title}`}>{title}</Text>
 			</View>
 		),
-		// KII-148: the board-wide edit toggle lives here now, so the screen's
+		// The board-wide edit toggle lives here now, so the screen's
 		// edit-mode wiring is only reachable through the header.
 		SummaryHeader: ({
 			editMode,
@@ -206,7 +206,7 @@ jest.mock('@/src/components', () => {
 			quickAdd?: boolean;
 		}) => (
 			// Rendered whenever mounted (regardless of `visible`) so tests can
-			// observe the KII-144 mount-gating latch separately from the modal's
+			// observe the mount-gating latch separately from the modal's
 			// own visible/hidden display state.
 			<View testID="transaction-modal">
 				<Text testID="transaction-modal-from">{fromEntity?.id ?? ''}</Text>
@@ -223,7 +223,7 @@ jest.mock('@/src/components', () => {
 			entity: { name: string } | null;
 		}) => (
 			// The outer node is rendered whenever mounted (regardless of
-			// `visible`) so tests can observe the KII-144 mount-gating latch
+			// `visible`) so tests can observe the mount-gating latch
 			// separately from the modal's own visible/hidden display state.
 			// `entity-detail-modal` keeps its pre-existing visible-gated
 			// meaning so earlier tests are unaffected.
@@ -247,7 +247,7 @@ jest.mock('@/src/components', () => {
 			saving: { id: string } | null;
 		}) => (
 			// The outer node is rendered whenever mounted (regardless of
-			// `visible`) so tests can observe the KII-144 mount-gating latch
+			// `visible`) so tests can observe the mount-gating latch
 			// separately from the modal's own visible/hidden display state.
 			<View testID="reservation-modal-mount">
 				{visible && (
@@ -271,7 +271,7 @@ jest.mock('@/src/components', () => {
 		}) => {
 			mockRefundOnSelect = onSelect;
 			// The outer node is rendered whenever mounted (regardless of
-			// `visible`) so tests can observe the KII-144 mount-gating latch
+			// `visible`) so tests can observe the mount-gating latch
 			// separately from the modal's own visible/hidden display state.
 			return (
 				<View testID="refund-picker-modal">
@@ -455,7 +455,7 @@ describe('HomeScreen entity interactions', () => {
 		});
 	});
 
-	// KII-148: one toggle, one mode. Every section flips together — the point of
+	// One toggle, one mode. Every section flips together — the point of
 	// the whole-screen tint is that there is no longer a per-section answer to
 	// "am I editing right now?".
 	it('toggling board edit mode flips every section to reorder', () => {

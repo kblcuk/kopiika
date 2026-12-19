@@ -1,5 +1,5 @@
 /**
- * Deterministic perf-fixture generator (KII-124 / KII-144).
+ * Deterministic perf-fixture generator.
  *
  * `generatePerfFixture()` builds an in-memory dataset (entities + transactions)
  * used by the balance-derivation perf guard
@@ -45,7 +45,7 @@ export interface PerfFixture {
 	transactions: Transaction[];
 }
 
-/** Typical-user board (KII-144 round 2): used for the realistic baseline. */
+/** Typical-user board: used for the realistic baseline. */
 export const REALISTIC_COUNTS: PerfFixtureCounts = {
 	income: 2,
 	accounts: 4,
@@ -62,7 +62,7 @@ const MIN_TX_PER_DAY = 1;
 const MAX_TX_PER_DAY = 15;
 const DAY_MS = 86_400_000;
 const DEFAULT_SEED = 0x9e3779b9;
-// 2026-07-12T00:00:00Z — the date the fixture shape was fixed (KII-124).
+// 2026-07-12T00:00:00Z — the date the fixture shape was fixed.
 const DEFAULT_NOW = 1_768_176_000_000;
 
 /** mulberry32 — small deterministic PRNG. */

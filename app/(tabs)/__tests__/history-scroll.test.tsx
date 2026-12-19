@@ -123,7 +123,7 @@ describe('HistoryScreen search params', () => {
 		jest.restoreAllMocks();
 	});
 
-	describe('Initial scroll position (KII-105)', () => {
+	describe('Initial scroll position', () => {
 		let scrollSpy: jest.SpyInstance;
 
 		beforeEach(() => {

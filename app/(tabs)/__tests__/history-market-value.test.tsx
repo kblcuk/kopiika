@@ -354,7 +354,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('shows a derived future occurrence in the Upcoming section (KII-136)', async () => {
+	it('shows a derived future occurrence in the Upcoming section', async () => {
 		// Template has no materialized rows — the Upcoming section can ONLY appear
 		// if deriveVirtualOccurrences is wired into the screen.
 		const templateStart = new Date('2026-01-20T12:00:00Z').getTime();

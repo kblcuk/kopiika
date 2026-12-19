@@ -40,7 +40,7 @@ describe('Transactions — quick add', () => {
 		await expectAmount('Main Card', before.acct - 43.21);
 	});
 
-	// KII-161: the menu's whole point is that income has a named entry. The
+	// The menu's whole point is that income has a named entry. The
 	// device-only part is the popup itself — a native modal over the tab bar
 	// whose row has to seed the form behind it.
 	it('[+] Income row: seeds the only income source and records income', async () => {
@@ -156,7 +156,7 @@ describe('Transactions — quick add', () => {
 		await expectAmount('Main Card', before.acct - amount);
 	});
 
-	// KII-154: a bubble tap opens quick-add pre-filled. Asserted on device
+	// A bubble tap opens quick-add pre-filled. Asserted on device
 	// because the tap/long-press split depends on real gesture recognisers
 	// (RNGH's Tap fails past 500ms), which are mocked in component tests.
 	it('tapping a category bubble opens quick-add with it as the destination', async () => {

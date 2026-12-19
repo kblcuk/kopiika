@@ -24,7 +24,7 @@ type TxFixture = {
 	from: string;
 	to: string;
 	// Authored as a major-unit value (e.g. 55.00 = €55); converted to integer
-	// minor units (KII-120) at seed time.
+	// minor units at seed time.
 	amount: number;
 	/** Optional series id — marks the transaction as part of a recurring series. */
 	seriesId?: string;
@@ -74,7 +74,7 @@ export default function E2EFixtureScreen() {
 					useStore.getState();
 
 				if (payload.clearTransactions) {
-					// KII-144: wait for the phase-2 background swap first — snapshotting
+					// Wait for the phase-2 background swap first — snapshotting
 					// ids off the phase-1 partial array would leave pre-period rows
 					// (only visible via balanceSeed at that point) undeleted.
 					await useStore.getState().whenFullyHydrated();
@@ -163,7 +163,7 @@ export default function E2EFixtureScreen() {
 			// *new* home and leave the original mounted alongside it —
 			// duplicate `Sortable.PortalProvider`s break the drag visual lift
 			// and split SharedValue state across two `useDragAutoScroll`
-			// hooks (KII-97 diagnosis).
+			// hooks.
 			if (router.canDismiss()) {
 				router.dismiss();
 			} else {

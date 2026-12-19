@@ -210,7 +210,7 @@ export default function SummaryScreen() {
 	const router = useRouter();
 	const [selectedPeriod, setSelectedPeriod] = useState(getCurrentPeriod());
 
-	// KII-124: defer the period the derivations read so a month switch never
+	// Defer the period the derivations read so a month switch never
 	// blocks the JS thread. The balance derivation and the ~50-row + pie render
 	// run at low priority against `deferredPeriod`, keeping the picker
 	// responsive; `isStale` dims the content while the deferred pass catches up.
@@ -267,7 +267,7 @@ export default function SummaryScreen() {
 	}, [categories]);
 
 	// Sparkline trend: 3 prior months + selected period (categories only).
-	// Since KII-124 each `getEntitiesWithBalance` call is a single pass over
+	// Each `getEntitiesWithBalance` call is a single pass over
 	// transactions, so these 4 calls are cheap; no combined-map optimization needed.
 	const trendActuals = useMemo(() => {
 		const priorPeriods = getPriorPeriods(deferredPeriod, 3);

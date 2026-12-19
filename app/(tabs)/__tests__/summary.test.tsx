@@ -364,7 +364,7 @@ describe('SummaryScreen', () => {
 		});
 	});
 
-	describe('Currency threading (KII-166 tripwire)', () => {
+	describe('Currency threading tripwire', () => {
 		// Every fixture elsewhere in this file is USD, so a Section total that
 		// regresses to a hardcoded/wrong currency would still pass every other
 		// test here. `appCurrency` (JPY, 0dp) is deliberately different from the

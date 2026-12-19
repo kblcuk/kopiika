@@ -111,7 +111,7 @@ describe('Transactions — drag and drop', () => {
 			.withTimeout(5000);
 	});
 
-	// ── Auto-scroll while dragging (KII-97, Android-only) ────────────────────
+	// ── Auto-scroll while dragging (Android-only) ────────────────────
 	itAndroidOnly('DnD: auto-scrolls Accounts row when finger holds at right edge', async () => {
 		// Run from a fresh app launch. Earlier tests in the suite leave
 		// UI/navigation state that intermittently makes `home-scroll-view`

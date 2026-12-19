@@ -171,7 +171,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('resets to All Entities on every tab-bar focus (KII-111)', async () => {
+	it('resets to All Entities on every tab-bar focus', async () => {
 		// Initial navigation from a Dashboard tap.
 		setPendingHistoryFilter({ entityId: 'category-1' });
 		const { getByTestId } = render(<HistoryScreen />);
@@ -189,7 +189,7 @@ describe('HistoryScreen search params', () => {
 			expect(getByTestId('entity-filter').props.children).toBe('all');
 		});
 
-		// Another tab-bar return: stays reset (no alternation, the KII-111 bug).
+		// Another tab-bar return: stays reset (no alternation).
 		act(() => {
 			triggerFocus?.();
 		});
@@ -244,7 +244,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('excludes upcoming transactions outside the selected period (KII-31 regression)', async () => {
+	it('excludes upcoming transactions outside the selected period', async () => {
 		const pastTransaction: Transaction = {
 			id: 'tx-past',
 			from_entity_id: 'account-1',
@@ -364,7 +364,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('sorts upcoming distant-to-near and confirmed transactions newest-to-oldest (KII-133)', async () => {
+	it('sorts upcoming distant-to-near and confirmed transactions newest-to-oldest', async () => {
 		const futureNear: Transaction = {
 			id: 'tx-future-near',
 			from_entity_id: 'account-1',
@@ -439,7 +439,7 @@ describe('HistoryScreen search params', () => {
 		]);
 	});
 
-	it('classifies a just-created transaction as past, not upcoming (KII-73)', async () => {
+	it('classifies a just-created transaction as past, not upcoming', async () => {
 		// Transaction created at exactly "now" — the common case when a user
 		// creates a transaction and immediately views History.
 		const justCreated: Transaction = {
@@ -471,7 +471,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('shows a just-created transaction in entity-filtered history (KII-73)', async () => {
+	it('shows a just-created transaction in entity-filtered history', async () => {
 		const justCreated: Transaction = {
 			id: 'tx-just-created',
 			from_entity_id: 'account-1',
@@ -501,9 +501,9 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('puts an unconfirmed transaction dated later today under Needs Confirmation (KII-159)', async () => {
+	it('puts an unconfirmed transaction dated later today under Needs Confirmation', async () => {
 		// Recurring occurrences inherit the local time-of-day of their template's
-		// start date (KII-159): a raw `timestamp > now` check kept a transaction
+		// start date: a raw `timestamp > now` check kept a transaction
 		// scheduled for today sitting in Upcoming until an arbitrary hour of its
 		// own day. Built off fixedNow (not a real clock) so this can't flake if
 		// the suite happens to run near midnight.
@@ -538,7 +538,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('shows a collapsible reservation summary when filtered to an account (KII-69)', async () => {
+	it('shows a collapsible reservation summary when filtered to an account', async () => {
 		const firstReservationTx: Transaction = {
 			id: 'tx-reservation-1',
 			from_entity_id: 'account-1',
@@ -592,7 +592,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('shows reservation sources when filtered to a saving (KII-69)', async () => {
+	it('shows reservation sources when filtered to a saving', async () => {
 		const firstReservationTx: Transaction = {
 			id: 'tx-reservation-1',
 			from_entity_id: 'account-1',
@@ -641,7 +641,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('hides reservation summary when the filter is not an account or saving (KII-69)', async () => {
+	it('hides reservation summary when the filter is not an account or saving', async () => {
 		useStore.setState({
 			entities: [mockAccount, mockCategory, mockSaving],
 			plans: [],
@@ -768,7 +768,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('matches amount regardless of decimal separator (dot vs comma) (KII-137)', async () => {
+	it('matches amount regardless of decimal separator (dot vs comma)', async () => {
 		// tx-a renders as "44.31" in the test locale (en-US, dot decimal). A user
 		// on a comma-decimal locale types "44,3"; the search must still match by
 		// normalizing the separator before comparing. The mirror case (comma-

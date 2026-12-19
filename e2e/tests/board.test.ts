@@ -4,7 +4,7 @@ import { TestIDs } from '../support/test-ids';
 import { seedFixture } from '../support/fixture';
 import { ensureHomeScreen, launchAppFast, tapUntilGone } from '../support/helpers';
 
-// KII-152. The Categories grid asks react-native-sortables for only as many
+// The Categories grid asks react-native-sortables for only as many
 // rows as it needs, so `rows` changes as categories are added. The library
 // reacts to that by running `resetMeasurements()` from a useLayoutEffect on its
 // `groups` prop, which nulls the measured itemWidths a horizontal grid lays out
@@ -85,9 +85,8 @@ describe('Board — category grid row growth', () => {
 	});
 });
 
-// KII-148. Edit mode used to be four per-section pencil/checkmark toggles on the
-// section dividers; it is now one pencil in the summary header that flips the
-// whole board. What that pencil changes is what a bubble tap means — record a
+// Edit mode is one pencil in the summary header that flips the whole board.
+// What that pencil changes is what a bubble tap means — record a
 // transaction, or open the entity for editing.
 //
 // This is unreachable below e2e on both halves. The tap that reaches a bubble is
