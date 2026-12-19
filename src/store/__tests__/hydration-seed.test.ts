@@ -15,7 +15,7 @@ function phase1Rows(all: Transaction[]): Transaction[] {
 	return [...recent, ...buildBalanceSeed(seedGroups, PERIOD_START)];
 }
 
-describe('two-phase hydration derivation equivalence (KII-144)', () => {
+describe('two-phase hydration derivation equivalence', () => {
 	const scenarios = [
 		{ name: 'heavy fixture', opts: { years: 2 } },
 		{ name: 'realistic fixture', opts: { years: 1, counts: REALISTIC_COUNTS } },

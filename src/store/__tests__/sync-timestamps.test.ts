@@ -1,5 +1,5 @@
 /**
- * KII-126: After every mutating store action, in-memory state must reflect
+ * After every mutating store action, in-memory state must reflect
  * the same `created_at`/`updated_at` that DB persisted — otherwise sync,
  * export, or any future debug surface reading from store would see stale
  * or missing metadata until the next rehydrate.
@@ -26,9 +26,9 @@ const baseEntity = (id: string, overrides: Partial<Entity> = {}): Entity => ({
 	...overrides,
 });
 
-describe('store state mirrors DB-stamped timestamps (KII-126)', () => {
+describe('store state mirrors DB-stamped timestamps', () => {
 	beforeEach(async () => {
-		// KII-144: drain any phase-2 hydration a PRIOR test left running in the
+		// Drain any phase-2 hydration a PRIOR test left running in the
 		// background (this file calls `initialize()` here and again inside
 		// 'reorderEntitiesByIds' without awaiting `whenFullyHydrated()`) before
 		// wiping the DB/store out from under it — see the longer explanation in

@@ -72,7 +72,7 @@ interface AppState {
 	isFullyHydrated: boolean;
 	draggedEntity: Entity | null;
 	incomeVisible: boolean;
-	// The single app-wide currency (KII-155). Derived from row data at hydration;
+	// The single app-wide currency. Derived from row data at hydration;
 	// `setAppCurrency` relabels every row through the chokepoint.
 	appCurrency: string;
 	/** Which board gesture opens quick-add vs. history. Device-local pref. */
@@ -151,7 +151,7 @@ interface AppState {
 	setBubbleGestureMode: (mode: BubbleGestureMode) => Promise<void>;
 
 	// Savings reservation action — creates account↔saving transactions to reach
-	// `desiredTotalMinor` (integer minor units, KII-120).
+	// `desiredTotalMinor` (integer minor units).
 	reserveToSaving: (
 		accountEntityId: string,
 		savingEntityId: string,
@@ -168,24 +168,24 @@ interface AppState {
 	deleteAllMarketValueSnapshots: (entityId: string) => Promise<void>;
 }
 
-// KII-132: module-level mutable promise — not reset by `useStore.setState(...)`
+// Module-level mutable promise — not reset by `useStore.setState(...)`
 // in tests, so a rejected initialize poisons later tests. Move into store state.
 let initializePromise: Promise<void> | null = null;
 
-// KII-144: retained background promise for phase 2 + the startup recurrence
+// Retained background promise for phase 2 + the startup recurrence
 // backfill. `whenFullyHydrated` exposes it to callers that must wait for full
 // hydration (the provider's reminder sweep, tests) without blocking gate-open.
 let fullHydrationPromise: Promise<void> | null = null;
 
 // Tracks the civil day `backfillRecurrences` last ran on, so a foreground bounce
 // doesn't thrash the DB. Civil-day rather than a 24h window: with due-ness
-// defined per calendar day (KII-159), a duration throttle that last fired at
+// defined per calendar day, a duration throttle that last fired at
 // 23:00 would block materialization of today's occurrence until 23:00 tonight,
 // and `deriveVirtualOccurrences` no longer emits it — the occurrence would
 // vanish from every surface for a full day.
 let lastBackfillCivilDate: string | null = null;
 
-// Serializes `backfillRecurringIfStale` runs (KII-159). See the action for why
+// Serializes `backfillRecurringIfStale` runs. See the action for why
 // overlapping runs are reachable and what they break. `.catch` applies to the
 // chain, never to the promise returned to the caller.
 let backfillChain: Promise<void> = Promise.resolve();
@@ -196,14 +196,14 @@ export function _resetBackfillThrottleForTests(): void {
 }
 
 /**
- * Rebuild the pending reminder set from current state (KII-159). Called after
+ * Rebuild the pending reminder set from current state. Called after
  * every action that can change which occurrences are unconfirmed and not yet
  * due; the sweep itself is fingerprint-guarded, so a call that changes nothing
  * costs one pure computation and touches neither the OS nor the DB.
  *
  * Reminders alone are only correct for actions that leave `transactions`
  * unchanged (an entity rename, a virtual-occurrence exclusion). Anything that
- * adds, removes or re-dates a row wants `syncNotificationSurfaces` (KII-163).
+ * adds, removes or re-dates a row wants `syncNotificationSurfaces`.
  */
 async function syncReminders(get: () => AppState): Promise<void> {
 	try {
@@ -228,7 +228,7 @@ async function syncBadgeCount(get: () => AppState): Promise<void> {
 /**
  * The two notification surfaces that must agree after anything that changes
  * which occurrences are unconfirmed-and-due: the OS app-icon badge and the
- * pending reminder set (KII-159). They are refreshed together because they read
+ * pending reminder set. They are refreshed together because they read
  * the same state — a caller that remembers one and forgets the other leaves the
  * badge stale until the next confirm, cold start, or hourly background task,
  * which is exactly how the midnight backfill lost its badge update.
@@ -309,10 +309,10 @@ async function backfillRecurrences(
 
 		const rule: RecurrenceRule = JSON.parse(template.rule);
 
-		// Materialize every occurrence that is DUE — i.e. dated today or earlier
-		// (KII-159). `generateOccurrences` is bounded by an instant, so pass the
-		// last millisecond of today as `now`; `horizonDays: 0` keeps the bound
-		// exactly there. Occurrences not yet due stay virtual.
+		// Materialize every occurrence that is DUE — i.e. dated today or earlier.
+		// `generateOccurrences` is bounded by an instant, so pass the last
+		// millisecond of today as `now`; `horizonDays: 0` keeps the bound exactly
+		// there. Occurrences not yet due stay virtual.
 		const dueTimestamps = generateOccurrences({
 			rule,
 			startDate: template.start_date,
@@ -373,11 +373,11 @@ async function backfillRecurrences(
 		// No reminder sweep here: this helper has no access to `get`, and every
 		// caller sweeps after it — `addRecurringTransaction` and
 		// `backfillRecurringIfStale` directly, `initialize` via the provider's
-		// startup sweep (KII-159).
+		// startup sweep.
 	}
 }
 
-// KII-144: page size for the phase-2 full-table scan. The expo-sqlite driver
+// Page size for the phase-2 full-table scan. The expo-sqlite driver
 // is fully synchronous (prepareSync/executeSync/getAllSync), so a single
 // `getAllTransactions()` over a large table runs entirely on the JS thread in
 // one uninterrupted burst — measured ~535ms at 14.7k rows, blocking the
@@ -386,7 +386,7 @@ async function backfillRecurrences(
 // of synchronous work short enough for React to interleave rendering.
 const PHASE2_PAGE_SIZE = 2000;
 
-// KII-144 round 2: cap on paged-read attempts before falling back to one
+// Cap on paged-read attempts before falling back to one
 // atomic read. Each attempt is invalidated only by a genuine concurrent
 // write (the store's mutation-epoch guard below), so sustained invalidation
 // means a writer is landing roughly as often as the scan itself — a large
@@ -427,7 +427,7 @@ function yieldToFrame(): Promise<void> {
 }
 
 /**
- * Keyset-paginated read of the whole transactions table (KII-144 round 2).
+ * Keyset-paginated read of the whole transactions table.
  * Page 0 is fetched immediately with no yield at all — for an empty or small
  * board (the common case: a brand-new user, or any dataset under
  * PHASE2_PAGE_SIZE rows) the entire scan finishes in this one call, so
@@ -456,7 +456,7 @@ async function readFullTransactionTablePaged(): Promise<Transaction[]> {
 }
 
 /**
- * Phase 2 of hydration (KII-144): replace the phase-1 partial rows + seed
+ * Phase 2 of hydration: replace the phase-1 partial rows + seed
  * with the full transaction table, then run the startup recurrence backfill
  * through the shared `backfillChain` (it must see full history — its slot
  * dedup would otherwise regenerate pre-period occurrences; and it must
@@ -520,7 +520,7 @@ async function completePhase2(
 		// Sustained-writer livelock guard: PHASE2_MAX_PAGED_ATTEMPTS consecutive
 		// concurrent writes invalidated the paged assembly. Fall back to a
 		// single atomic getAllTransactions() read — one synchronous snapshot,
-		// the pre-KII-144-round-2 semantics — under the same reference guard.
+		// under the same reference guard.
 		// A single synchronous call has no internal window for a write to land
 		// mid-read, so this fallback doesn't need (and isn't given) the same
 		// bounded-attempt treatment; if it still loses the race, that's
@@ -558,7 +558,7 @@ async function completePhase2(
 
 	// The swap landed (isFullyHydrated is true). Route the startup backfill
 	// through `backfillChain` — the same serialization `backfillRecurringIfStale`
-	// uses (KII-159) — because the gate is already open at this point (phase 1
+	// uses — because the gate is already open at this point (phase 1
 	// resolved `initialize()`), so the foreground listener can invoke
 	// `backfillRecurringIfStale` concurrently with this backfill. Without a
 	// shared chain both would compute the same deterministic occurrence ids
@@ -615,7 +615,7 @@ export const useStore = create<AppState>((set, get) => {
 			}
 
 			initializePromise = (async () => {
-				// KII-144: clear both synchronously, before the first await, so a
+				// Clear both synchronously, before the first await, so a
 				// re-initialize (e.g. replaceAllData's reset-then-rehydrate flow)
 				// never leaves `isFullyHydrated`/`whenFullyHydrated()` pointing at the
 				// PREVIOUS run between now and phase 1's `set` below — a caller that
@@ -625,7 +625,7 @@ export const useStore = create<AppState>((set, get) => {
 				set({ isLoading: true, isFullyHydrated: false });
 				try {
 					console.info('Hydrating store from database');
-					// KII-144: phase 1 loads everything derivation inspects row-by-row
+					// Phase 1 loads everything derivation inspects row-by-row
 					// (current period, unconfirmed, series rows) plus (from,to,currency)
 					// sums of the confirmed pre-period rest. The gate opens on this —
 					// balances are exact by linearity — and phase 2 streams the full
@@ -656,7 +656,7 @@ export const useStore = create<AppState>((set, get) => {
 						'hydrate:phase1',
 						`${recentTransactions.length} rows + ${seedGroups.length} seed groups`
 					);
-					// KII-123: attach exclusions from the normalized table. Templates
+					// Attach exclusions from the normalized table. Templates
 					// without any exclusions get an empty array so consumers never
 					// need to null-check.
 					const recurrenceTemplates: RecurrenceTemplate[] = rawTemplates.map((t) => ({
@@ -665,7 +665,7 @@ export const useStore = create<AppState>((set, get) => {
 					}));
 
 					// The app currency comes from the row data; the pref only seeds the
-					// window before any user entity exists (KII-155). Resolve it before
+					// window before any user entity exists. Resolve it before
 					// creating the system entity so a post-reset re-create doesn't
 					// reintroduce EUR into a non-EUR board.
 					const appCurrency = resolveAppCurrency(entities, currencyPref);
@@ -723,8 +723,7 @@ export const useStore = create<AppState>((set, get) => {
 			// side effect, local only by construction. Clearing the reminder
 			// fingerprint first is what makes the sweep below unconditional: the OS
 			// schedule is about to be emptied, so a re-import of the same data
-			// (identical fingerprint) must not short-circuit and leave it empty
-			// (KII-159).
+			// (identical fingerprint) must not short-circuit and leave it empty.
 			try {
 				await setScheduledReminderKey(null);
 				await cancelAllNotifications();
@@ -752,7 +751,7 @@ export const useStore = create<AppState>((set, get) => {
 			// path triggers. Leaving `appCurrency` stale would misrender
 			// aggregate amounts and let `EntityCreateModal` create the next
 			// entity in the old currency, which `transaction-validation.ts`
-			// would then reject as a CURRENCY_MISMATCH (KII-155).
+			// would then reject as a CURRENCY_MISMATCH.
 			const importedCurrency = resolveAppCurrency(result.entities, get().appCurrency);
 			set({
 				entities: result.entities,
@@ -766,7 +765,7 @@ export const useStore = create<AppState>((set, get) => {
 			});
 			await setDefaultCurrency(importedCurrency);
 			// Materialize the imported templates' due occurrences, exactly as
-			// `initialize` does after hydration (KII-159). Without this the import is
+			// `initialize` does after hydration. Without this the import is
 			// the one path that leaves them nowhere: derivation skips occurrences that
 			// are due, no row exists for them yet, and the civil-day throttle is
 			// already stamped with today by `initialize`, so the next
@@ -821,7 +820,7 @@ export const useStore = create<AppState>((set, get) => {
 			}));
 			// A rename changes the body of every reminder that names this entity
 			// (`${fromName} → ${toName}: ${amount}`), so the sweep has to run even
-			// though the set of occurrences is unchanged (KII-159).
+			// though the set of occurrences is unchanged.
 			await syncReminders(get);
 		},
 
@@ -853,7 +852,7 @@ export const useStore = create<AppState>((set, get) => {
 			);
 			if (result.kind !== 'entity.delete' || result.entities === null) return;
 			const nextEntities = result.entities;
-			// KII-132: functional updater so a concurrent `plans` mutation isn't
+			// Functional updater so a concurrent `plans` mutation isn't
 			// clobbered by a stale pre-await snapshot.
 			set((state) => ({
 				entities: nextEntities,
@@ -862,7 +861,7 @@ export const useStore = create<AppState>((set, get) => {
 		},
 
 		// LOCAL-ONLY (never an op): row/position are per-device fields per the
-		// KII-96 field-locality decision — they never sync, so this action
+		// sync field-locality decision — they never sync, so this action
 		// deliberately bypasses applyOperation.
 		reorderEntitiesByIds: async (type, orderedIds, maxRows) => {
 			const state = get();
@@ -940,7 +939,7 @@ export const useStore = create<AppState>((set, get) => {
 			// so this guard never trips at runtime — it exists to narrow the union for TS.
 			if (result.kind !== 'transaction.create') return;
 			set((state) => ({ transactions: [result.created, ...state.transactions] }));
-			// Badge included (KII-163): the caller sets `is_confirmed`, and an
+			// Badge included: the caller sets `is_confirmed`, and an
 			// unconfirmed row that is already due raises the unconfirmed-and-due
 			// count.
 			await syncNotificationSurfaces(get);
@@ -986,7 +985,7 @@ export const useStore = create<AppState>((set, get) => {
 			// `reminder-schedule.ts`'s derivation horizon, which is the only range
 			// virtual occurrences come from (real unconfirmed rows are unbounded,
 			// so a narrower horizon would make materialization additive). The action
-			// that follows materialization (edit/delete/confirm) sweeps (KII-159).
+			// that follows materialization (edit/delete/confirm) sweeps.
 			return result.created;
 		},
 
@@ -1013,9 +1012,9 @@ export const useStore = create<AppState>((set, get) => {
 				}),
 			}));
 			// The excluded occurrence was (by definition) still upcoming, so it was
-			// in the pending reminder set — drop its reminder (KII-159). Reminders
+			// in the pending reminder set — drop its reminder. Reminders
 			// only: the badge counts real rows, and a virtual occurrence has none, so
-			// `transactions` — and therefore the count — is untouched here (KII-163).
+			// `transactions` — and therefore the count — is untouched here.
 			await syncReminders(get);
 		},
 
@@ -1031,7 +1030,7 @@ export const useStore = create<AppState>((set, get) => {
 			set((state) => ({ transactions: [...result.created, ...state.transactions] }));
 
 			// Side effect — local only by construction (inbound ops call applyOperation
-			// directly and never reach this store action). Badge included (KII-163):
+			// directly and never reach this store action). Badge included:
 			// a batch can carry unconfirmed rows that are already due (later today,
 			// or an import row with `is_confirmed: false` in the past).
 			await syncNotificationSurfaces(get);
@@ -1048,9 +1047,9 @@ export const useStore = create<AppState>((set, get) => {
 			set((state) => ({
 				transactions: state.transactions.map((t) => (t.id === stamped.id ? stamped : t)),
 			}));
-			// A date edit moves the occurrence's reminder instant (KII-159) and can
+			// A date edit moves the occurrence's reminder instant and can
 			// carry it across the due boundary in either direction — as can an
-			// `is_confirmed` edit — so the badge moves with it (KII-163).
+			// `is_confirmed` edit — so the badge moves with it.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1068,7 +1067,7 @@ export const useStore = create<AppState>((set, get) => {
 			set((state) => ({
 				transactions: state.transactions.filter((t) => t.id !== id),
 			}));
-			// Deleting a due unconfirmed row lowers the count (KII-163).
+			// Deleting a due unconfirmed row lowers the count.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1132,7 +1131,7 @@ export const useStore = create<AppState>((set, get) => {
 			});
 
 			// One due unconfirmed row leaves and N rows arrive, each with its own
-			// date and confirmation state — the count rarely survives a split (KII-163).
+			// date and confirmation state — the count rarely survives a split.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1186,24 +1185,24 @@ export const useStore = create<AppState>((set, get) => {
 
 			// After the contextual ask, not before: on the very first recurring
 			// transaction the sweep would otherwise schedule without permission,
-			// then persist a fingerprint claiming those reminders exist (KII-159).
-			// Badge included (KII-163): the backfill above materializes every
+			// then persist a fingerprint claiming those reminders exist.
+			// Badge included: the backfill above materializes every
 			// past-due occurrence of the new series as an unconfirmed due row.
 			await syncNotificationSurfaces(get);
 		},
 
 		// Materialize past-due occurrences since the last run. Because
-		// backfillRecurrences bounds generateOccurrences at end-of-today
-		// (KII-159), no future phantom rows are written (future occurrences are
+		// backfillRecurrences bounds generateOccurrences at
+		// end-of-today, no future phantom rows are written (future occurrences are
 		// derived on demand). Throttled to once per civil day (the shortest
 		// recurrence period) so an app foreground bounce doesn't thrash the DB.
 		backfillRecurringIfStale: async () => {
-			// KII-144: phase-1 state lacks pre-period occurrence rows; running the
+			// Phase-1 state lacks pre-period occurrence rows; running the
 			// slot-dedup against it would regenerate them. Startup backfill is owned
 			// by completePhase2; this staleness path waits for full hydration.
 			if (!get().isFullyHydrated) return;
 
-			// Serialized (KII-159): both call sites dispatch with `void` — the
+			// Serialized: both call sites dispatch with `void` — the
 			// foreground listener and the midnight timer — and the civil-date guard
 			// below is only set AFTER the await, so two overlapping entries both pass
 			// it, both generate the same deterministic occurrence ids, and the second
@@ -1261,7 +1260,7 @@ export const useStore = create<AppState>((set, get) => {
 				transactions: state.transactions.map((t) => stampedTxnMap.get(t.id) ?? t),
 			}));
 			// Single scope returned above, having synced via `updateTransaction`. A
-			// scoped date edit crosses the due boundary the same way (KII-163).
+			// scoped date edit crosses the due boundary the same way.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1279,7 +1278,7 @@ export const useStore = create<AppState>((set, get) => {
 						console.warn('Failed to cancel notification', e);
 					}
 				}
-				// KII-123: for a series row, delete + exclusion-insert happen in a
+				// For a series row, delete + exclusion-insert happen in a
 				// single SQLite tx inside the op, so a crash between them can't strand
 				// the row (deleted) and the exclusion (missing) — which would let
 				// backfillRecurrences silently resurrect the occurrence on next launch.
@@ -1308,7 +1307,7 @@ export const useStore = create<AppState>((set, get) => {
 							})
 						: state.recurrenceTemplates,
 				}));
-				// Deleting a due unconfirmed occurrence lowers the count (KII-163).
+				// Deleting a due unconfirmed occurrence lowers the count.
 				await syncNotificationSurfaces(get);
 				return;
 			}
@@ -1339,14 +1338,14 @@ export const useStore = create<AppState>((set, get) => {
 				),
 			}));
 			// Side effect, local only by construction. Only after the commit: a
-			// rolled-back delete keeps the rows, and they keep their reminders (KII-199).
+			// rolled-back delete keeps the rows, and they keep their reminders.
 			await cancelNotifications(
 				state.transactions.filter(
 					(t) => t.series_id === seriesId && t.timestamp >= transaction.timestamp
 				)
 			);
 			// "Future" is anchored on the tapped row, which can itself be past-due —
-			// so this can drop several unconfirmed due rows at once (KII-163).
+			// so this can drop several unconfirmed due rows at once.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1360,7 +1359,7 @@ export const useStore = create<AppState>((set, get) => {
 			if (templates.length === 0) return;
 
 			// One op, so all of the entity's series commit or roll back together and
-			// the store can't fall out of step with a half-applied loop (KII-199).
+			// the store can't fall out of step with a half-applied loop.
 			const templateIds = new Set(templates.map((t) => t.id));
 			const result = await applyOperation(
 				{ kind: 'recurrence.deactivate', seriesIds: [...templateIds], fromTimestamp: now },
@@ -1379,10 +1378,10 @@ export const useStore = create<AppState>((set, get) => {
 					return stamped ? { ...stamped, exclusions: t.exclusions ?? [] } : t;
 				}),
 			}));
-			// Side effect, local only by construction; after the commit (KII-199).
+			// Side effect, local only by construction; after the commit.
 			await cancelNotifications(state.transactions.filter(isRemoved));
 			// Rows from `now` onward go, and anything left today is still due, so the
-			// count can drop even though nothing strictly in the past is touched (KII-163).
+			// count can drop even though nothing strictly in the past is touched.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1408,7 +1407,7 @@ export const useStore = create<AppState>((set, get) => {
 				transactions: state.transactions.map((t) => stampedMap.get(t.id) ?? t),
 			}));
 			// Confirming an occurrence EARLY (before its due day) takes it out of the
-			// pending set, so its reminder has to go with it (KII-159).
+			// pending set, so its reminder has to go with it.
 			await syncNotificationSurfaces(get);
 		},
 
@@ -1444,8 +1443,8 @@ export const useStore = create<AppState>((set, get) => {
 		},
 
 		// LOCAL-ONLY (never an op): is_default is a per-device field per the
-		// KII-96 field-locality decision — atomic clear-and-set in a single DB
-		// transaction (KII-113), deliberately outside applyOperation.
+		// sync field-locality decision — atomic clear-and-set in a single DB
+		// transaction, deliberately outside applyOperation.
 		setDefaultAccount: async (accountId) => {
 			const stamped = await db.setDefaultAccount(accountId);
 			const stampedMap = new Map(stamped.map((e) => [e.id, e]));
@@ -1454,7 +1453,7 @@ export const useStore = create<AppState>((set, get) => {
 			}));
 		},
 
-		// KII-155: single app-wide currency. Relabels every row through the
+		// Single app-wide currency. Relabels every row through the
 		// chokepoint (currency is a shared field, so this must not bypass
 		// applyOperation) and records the choice in prefs so a later data reset
 		// starts from the user's currency rather than EUR.
@@ -1631,7 +1630,7 @@ export function useEntitiesWithBalance(type: EntityType): EntityWithBalance[] {
 		recurrenceTemplates,
 	]);
 
-	// KII-144: the phase-2 swap replaces the seed with real rows deriving the
+	// The phase-2 swap replaces the seed with real rows deriving the
 	// same values; returning the previous identity keeps the memoized bubbles
 	// (and Sortable.Grid) from recommitting the whole board post-paint.
 	const prevRef = useRef<EntityWithBalance[] | null>(null);

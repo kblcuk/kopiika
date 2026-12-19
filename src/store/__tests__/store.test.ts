@@ -32,11 +32,11 @@ import {
 
 describe('Store Data Integrity', () => {
 	beforeEach(async () => {
-		// KII-144: drain any phase-2 hydration left running in the background by
+		// Drain any phase-2 hydration left running in the background by
 		// the PREVIOUS test. Most tests here call `initialize()` without awaiting
 		// `whenFullyHydrated()` (they only care about phase-1 state), so
 		// `completePhase2` keeps running after the test body returns. Phase 2 now
-		// pages the read with real idle/frame yields (KII-144), so it can still be
+		// pages the read with real idle/frame yields, so it can still be
 		// in flight when the next test's `resetDrizzleDb()` below wipes the
 		// database out from under it — its eventual `set({ transactions: ... })`
 		// would then land mid-test and corrupt unrelated state. Awaiting it here
@@ -407,7 +407,7 @@ describe('Store Data Integrity', () => {
 		});
 	});
 
-	describe('createTransactionBatch (KII-116 atomicity)', () => {
+	describe('createTransactionBatch atomicity', () => {
 		const seedSplitEntities = async (): Promise<Entity[]> => {
 			const entities: Entity[] = [
 				{
@@ -828,7 +828,7 @@ describe('Store Data Integrity', () => {
 		});
 	});
 
-	describe('replaceTransactionWithSplit (KII-110)', () => {
+	describe('replaceTransactionWithSplit', () => {
 		const seedAccountCategory = async (): Promise<void> => {
 			const entities: Entity[] = [
 				{
@@ -2788,7 +2788,7 @@ describe('Store Data Integrity', () => {
 		});
 
 		test('account->account transfer debits source and credits destination in one pass', () => {
-			// KII-124: locks the both-sides-same-type case before the single-pass
+			// Locks the both-sides-same-type case before the single-pass
 			// balance rewrite — the source account must go -amt and the
 			// destination +amt from the *same* transaction row.
 			const source: Entity = {
@@ -3358,18 +3358,16 @@ describe('Store Data Integrity', () => {
 			const account1 = accountEntities.find((e) => e.id === 'account-1');
 			expect(account1).toBeDefined();
 
-			// Pre-KII-120 the equivalent float sum (0.1 + 0.2 + 1.15) landed on
-			// 1.4500000000000002 and was papered over with `toBeCloseTo(1.45, 2)`.
-			// Now: integer minor-unit sum is exact.
+			// A float sum of 0.1 + 0.2 + 1.15 lands on 1.4500000000000002, which
+			// `toBeCloseTo(1.45, 2)` would paper over. The integer minor-unit sum is exact.
 			expect(account1!.actual).toBe(145);
 		});
 
-		test('decimal sums stay exact across thousands of transactions (KII-120)', async () => {
-			// 1000 × 10-cent rows. Pre-KII-120 this would drift to ~99.999... in
-			// REAL accumulation; in integer minor units the SUM lands exactly on
-			// 10,000 cents (€100). This is the primary motivation for the
-			// migration — drift compounds with N and the sync op-log (KII-96)
-			// needs bit-stable replay across devices.
+		test('decimal sums stay exact across thousands of transactions', async () => {
+			// 1000 × 10-cent rows. REAL accumulation would drift to ~99.999...; in
+			// integer minor units the SUM lands exactly on 10,000 cents (€100). Drift
+			// compounds with N and the sync op-log needs bit-stable replay across
+			// devices.
 			const account: Entity = {
 				id: 'account-1',
 				type: 'account',
@@ -3735,7 +3733,7 @@ describe('Store Data Integrity', () => {
 		});
 
 		test('account upcoming excludes future txns outside current period', () => {
-			// Accounts show upcoming only for the current month (KII-89)
+			// Accounts show upcoming only for the current month
 			const { account } = setup([
 				{
 					id: 'tx-acc-future',
@@ -3880,7 +3878,7 @@ describe('Store Data Integrity', () => {
 			expect(releaseTx.amount_minor).toBe(80000);
 		});
 
-		test('computes the delta from the DB, so a pre-period reservation hidden in the seed is not double-counted during phase 1 (KII-144, KII-179)', async () => {
+		test('computes the delta from the DB, so a pre-period reservation hidden in the seed is not double-counted during phase 1', async () => {
 			await setupSavingEntities();
 			const periodStart = getPeriodRange('2026-01').start;
 
@@ -4045,7 +4043,7 @@ describe('Store Data Integrity', () => {
 		});
 	});
 
-	describe('updateTransaction during phase-1 hydration (KII-179)', () => {
+	describe('updateTransaction during phase-1 hydration', () => {
 		test('edits a pre-period row that only the DB holds yet', async () => {
 			const account: Entity = {
 				id: 'account-1',
@@ -4093,7 +4091,7 @@ describe('Store Data Integrity', () => {
 		});
 	});
 
-	describe('Transaction confirmation (KII-65)', () => {
+	describe('Transaction confirmation', () => {
 		const NOW = new Date('2026-04-15T12:00:00Z').getTime();
 
 		const incomeEntity: Entity = {
@@ -4303,10 +4301,9 @@ describe('Store Data Integrity', () => {
 			expect(tx?.timestamp).toBeLessThan(Date.now());
 		});
 
-		// KII-159: due-ness became a civil-day predicate, which moved an unconfirmed
-		// occurrence dated LATER TODAY out of `upcoming` and into `unconfirmed` —
-		// the one behavior change on this branch with money on screen. NOW is pinned
-		// by this describe's beforeEach, so the "later today" fixture can't drift.
+		// Due-ness is a civil-day predicate, so an unconfirmed occurrence dated LATER
+		// TODAY is `unconfirmed`, not `upcoming`. NOW is pinned by this describe's
+		// beforeEach, so the "later today" fixture can't drift.
 		test('getEntitiesWithBalance: unconfirmed later today counts as unconfirmed, not upcoming', () => {
 			const nowLocal = new Date(NOW);
 			// The last minute of the current LOCAL civil day: still ahead of NOW in
@@ -4723,7 +4720,7 @@ describe('Store Data Integrity', () => {
 			}
 		});
 
-		// KII-159: derivation skips occurrences that are due and nothing else
+		// Derivation skips occurrences that are due and nothing else
 		// materializes them here — `initialize` already stamped the civil-day
 		// throttle, so a later `backfillRecurringIfStale()` short-circuits. Without
 		// the backfill in `replaceAllData`, an imported occurrence dated today
@@ -4775,7 +4772,7 @@ describe('Store Data Integrity', () => {
 		// `replaceAllData` clears the reminder fingerprint BEFORE cancelling, so a
 		// re-import of identical data cannot compare equal to the stored key and
 		// short-circuit — the OS schedule has just been emptied, and short-circuiting
-		// would leave the user with no reminders at all (KII-159).
+		// would leave the user with no reminders at all.
 		test('re-importing identical data still schedules the reminders it cancelled', async () => {
 			const account = makeEntity('reimport-account', 'account');
 			const category = makeEntity('reimport-category', 'category', { position: 1 });
@@ -4959,10 +4956,9 @@ describe('Store Data Integrity', () => {
 			).toBe(false);
 		});
 
-		// KII-113: previously the clear-then-set used two separate awaits, so a
-		// crash between them could leave the user with no default. Both ops are
-		// now in a single drizzle transaction with an in-transaction existence
-		// check; a missing id throws AFTER the clear, forcing rollback. The
+		// The clear-then-set runs in a single drizzle transaction with an
+		// in-transaction existence check, so a crash between the two cannot leave the
+		// user with no default; a missing id throws AFTER the clear, forcing rollback. The
 		// bogus id here exercises that rollback path — if anyone refactors
 		// setDefaultAccount back to two separate awaits, the clear would commit
 		// and account1 would lose its default, failing this test.
@@ -5407,7 +5403,7 @@ describe('Store Data Integrity', () => {
 				'single-delete-tx-3',
 			]);
 
-			// DB-side: read from the normalized exclusions table (KII-123).
+			// DB-side: read from the normalized exclusions table.
 			expect(await db.getExclusionsForTemplate(template.id)).toEqual([deletedTimestamp]);
 			// In-memory: the store keeps exclusions on each template as number[].
 			expect(
@@ -5519,7 +5515,7 @@ describe('Store Data Integrity', () => {
 			}
 
 			// Anchor everything to "now" so the derivation produces *future* virtual
-			// occurrences (KII-136: future occurrences are derived, never materialized).
+			// occurrences (future occurrences are derived, never materialized).
 			const now = Date.now();
 			const DAY = 86_400_000;
 			const template: RecurrenceTemplate = {
@@ -5649,7 +5645,7 @@ describe('Store Data Integrity', () => {
 			// Now force another backfill (simulates an app foreground). The deleted
 			// occurrence must NOT come back.
 			_resetBackfillThrottleForTests();
-			// backfillRecurringIfStale no-ops unless isFullyHydrated (KII-144); the
+			// backfillRecurringIfStale no-ops unless isFullyHydrated; the
 			// shared beforeEach now resets it to false, so it must be set here for
 			// this call to actually run instead of passing vacuously.
 			useStore.setState({ isFullyHydrated: true });
@@ -5789,7 +5785,7 @@ describe('Store Data Integrity', () => {
 			mock.restore();
 		});
 
-		// KII-199: a failed DB write must leave the DB and the store in agreement,
+		// A failed DB write must leave the DB and the store in agreement,
 		// and must not cancel the reminders of rows that survive the rollback.
 		describe('when the recurrence write fails', () => {
 			const now = new Date('2026-01-15').getTime();
@@ -6049,7 +6045,7 @@ describe('Store Data Integrity', () => {
 		beforeEach(() => {
 			_resetBackfillThrottleForTests();
 			// These tests call backfillRecurringIfStale directly (bypassing
-			// initialize's phase 1/2 dance), so the gate it added (KII-144) must
+			// initialize's phase 1/2 dance), so the isFullyHydrated gate must
 			// be pre-satisfied here rather than left to leak in from elsewhere.
 			useStore.setState({ isFullyHydrated: true });
 		});
@@ -6099,7 +6095,7 @@ describe('Store Data Integrity', () => {
 			expect(useStore.getState().transactions.length).toBe(afterFirst);
 		});
 
-		test('backfill runs again after the civil day rolls over, not after a fixed 24h window (KII-159)', async () => {
+		test('backfill runs again after the civil day rolls over, not after a fixed 24h window', async () => {
 			const acc: Entity = {
 				id: 'straddle-acc',
 				type: 'account',
@@ -6171,7 +6167,7 @@ describe('Store Data Integrity', () => {
 			}
 		});
 
-		test("materializes today's occurrence even before its own time-of-day has arrived (KII-159)", async () => {
+		test("materializes today's occurrence even before its own time-of-day has arrived", async () => {
 			const acc: Entity = {
 				id: 'mid-acc',
 				type: 'account',
@@ -6215,7 +6211,7 @@ describe('Store Data Integrity', () => {
 			const dateSpy = spyOn(Date, 'now');
 			try {
 				// 00:30 on the 3rd — hours before today's 15:42 occurrence would fire,
-				// but it is already due (KII-159: due-ness is a civil-day comparison).
+				// but it is already due (due-ness is a civil-day comparison).
 				const now = new Date(2026, 7, 3, 0, 30, 0, 0).getTime();
 				dateSpy.mockReturnValue(now);
 
@@ -6232,7 +6228,7 @@ describe('Store Data Integrity', () => {
 			}
 		});
 
-		// KII-159: the midnight timer exists to materialize occurrences the moment
+		// The midnight timer exists to materialize occurrences the moment
 		// they become due. Those rows are unconfirmed AND due, so they raise the
 		// unconfirmed count — the OS badge has to move with them, not wait for the
 		// next confirm, cold start or hourly background task.
@@ -6300,7 +6296,7 @@ describe('Store Data Integrity', () => {
 		// midnight timer), and the civil-date guard is only stamped after the await,
 		// so two overlapping runs would both pass it, both generate the same
 		// deterministic occurrence ids and collide on the primary key — an
-		// unhandled rejection nobody is awaiting (KII-159).
+		// unhandled rejection nobody is awaiting.
 		test('serializes overlapping runs instead of double-materializing', async () => {
 			const acc: Entity = {
 				id: 'conc-acc',
@@ -6660,7 +6656,7 @@ describe('Store Data Integrity', () => {
 		});
 	});
 
-	test('rescheduling a single upcoming occurrence to an earlier date leaves no duplicate (KII-157)', async () => {
+	test('rescheduling a single upcoming occurrence to an earlier date leaves no duplicate', async () => {
 		const acc: Entity = {
 			id: 'resched-acc',
 			type: 'account',
@@ -6871,7 +6867,7 @@ describe('Store Data Integrity', () => {
 			row: 0,
 			position: 1,
 		};
-		// KII-159 made due-ness a civil-DAY comparison, so "upcoming" means a later
+		// Due-ness is a civil-DAY comparison, so "upcoming" means a later
 		// DAY, not merely a later instant. The clock is frozen mid-month because on
 		// the last day of a month no timestamp is both not-yet-due and still inside
 		// the current period, so there is nothing the real clock could be handed.
@@ -6899,7 +6895,7 @@ describe('Store Data Integrity', () => {
 		}
 	});
 
-	// The other half of the KII-159 civil-day rule, and the case that broke the
+	// The other half of the civil-day rule, and the case that broke the
 	// test above on 2026-08-31: an occurrence later TODAY is already due, so it
 	// belongs to `unconfirmed` (confirmable now) rather than `upcoming`.
 	test('getEntitiesWithBalance counts a later-today occurrence as unconfirmed, not upcoming', () => {
@@ -7015,9 +7011,8 @@ describe('Store Data Integrity', () => {
 	});
 });
 
-// KII-159: the reminder sweep is what replaced the row-based scheduler, so the
-// store's job is to run it after anything that changes which occurrences are
-// unconfirmed and not yet due. These cover the wiring end to end (real sweep,
+// The store runs the reminder sweep after anything that changes which
+// occurrences are unconfirmed and not yet due. These cover the wiring end to end (real sweep,
 // real prefs, spied native layer) rather than mocking `syncScheduledReminders`.
 describe('reminder sweep wiring', () => {
 	const account: Entity = {
@@ -7064,7 +7059,7 @@ describe('reminder sweep wiring', () => {
 			transactions: [],
 			balanceSeed: [],
 			// These tests call backfillRecurringIfStale directly (bypassing
-			// initialize's phase 1/2 dance), so the gate it added (KII-144) must
+			// initialize's phase 1/2 dance), so the isFullyHydrated gate must
 			// be pre-satisfied here rather than left to leak in from elsewhere.
 			isFullyHydrated: true,
 			recurrenceTemplates: [],
@@ -7172,7 +7167,7 @@ describe('reminder sweep wiring', () => {
 		expect(await getScheduledReminderKey()).toBeNull();
 	});
 
-	// KII-159: the notification body carries the amount and both entity names, so
+	// The notification body carries the amount and both entity names, so
 	// a content edit has to reach the OS even though the set of occurrences is
 	// unchanged. These would pass vacuously under an `id@fireAt` fingerprint.
 	test('editing an upcoming amount reschedules the reminder with the new body', async () => {
@@ -7226,7 +7221,7 @@ describe('reminder sweep wiring', () => {
 	});
 });
 
-// KII-163: `getUnconfirmedCount` counts rows that are unconfirmed AND due, so
+// `getUnconfirmedCount` counts rows that are unconfirmed AND due, so
 // every action that adds, removes or re-dates such a row has to refresh the OS
 // badge, not only the reminder set. The in-app History badge recomputes from
 // `transactions` on every render and hides the gap; the app-icon badge would

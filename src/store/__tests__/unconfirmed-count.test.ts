@@ -17,7 +17,7 @@ const tx = (overrides: Partial<Transaction> = {}): Transaction => ({
 });
 
 // Same civil day as `now`, but late enough that a raw `timestamp <= now`
-// comparison would exclude it — this is the KII-159 regression guard.
+// comparison would exclude it. Due-ness compares civil days, so it still counts.
 const laterToday = (): number => {
 	const d = new Date(now);
 	return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 0, 0).getTime();
@@ -49,7 +49,7 @@ describe('getUnconfirmedCount', () => {
 		expect(getUnconfirmedCount(txs)).toBe(1);
 	});
 
-	test('counts an unconfirmed transaction later today (KII-159)', () => {
+	test('counts an unconfirmed transaction later today (due-ness is per civil day)', () => {
 		expect(getUnconfirmedCount([tx({ is_confirmed: false, timestamp: laterToday() })])).toBe(1);
 	});
 

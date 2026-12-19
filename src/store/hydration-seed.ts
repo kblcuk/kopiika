@@ -1,7 +1,7 @@
 import type { BalanceSeedGroup, EntityWithBalance, Transaction } from '@/src/types';
 
 /**
- * Two-phase hydration support (KII-144). Balance derivation is linear in
+ * Two-phase hydration support. Balance derivation is linear in
  * (from, to, amount) within each bucket, so pre-period confirmed history can
  * be collapsed into (from, to, currency) sums and fed through the existing
  * derivation as synthetic rows with identical results. Rows the derivation

@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { generatePerfFixture } from '@/scripts/gen-perf-fixture';
 import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
 
-// KII-124: regression guard for the single-pass balance derivation. The old
+// Regression guard for the single-pass balance derivation. The old
 // implementation was O(entities × transactions) — each entity re-walked the
 // whole array — which made a Summary month switch cost ~340ms on this dataset
 // and blocked the JS thread. The single-pass rewrite is O(transactions).

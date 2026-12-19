@@ -13,7 +13,7 @@ const countByType = (fixture: ReturnType<typeof generatePerfFixture>) => ({
 });
 
 describe('generatePerfFixture entity-count variants', () => {
-	test('defaults are unchanged by the counts refactor (KII-124 fixture stays byte-identical)', () => {
+	test('defaults are unchanged by the counts refactor (fixture stays byte-identical)', () => {
 		const implicit = generatePerfFixture({ years: 1 });
 		const explicit = generatePerfFixture({
 			years: 1,

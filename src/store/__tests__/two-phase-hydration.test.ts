@@ -40,9 +40,9 @@ async function seedDb() {
 	await db.createTransaction(tx('unconf-1', { is_confirmed: false, amount_minor: 70 }));
 }
 
-describe('two-phase initialize (KII-144)', () => {
+describe('two-phase initialize', () => {
 	beforeEach(async () => {
-		// KII-144: drain any phase-2 hydration a PRIOR test (in this file or
+		// Drain any phase-2 hydration a PRIOR test (in this file or
 		// another — `fullHydrationPromise` is a module-level singleton) left
 		// running in the background before wiping the database out from under
 		// it. Phase 2 pages its read with real idle/frame yields now, so a test
@@ -231,9 +231,9 @@ describe('two-phase initialize (KII-144)', () => {
 	});
 });
 
-describe('phase-2 guards (KII-144)', () => {
+describe('phase-2 guards', () => {
 	beforeEach(async () => {
-		// KII-144: drain any phase-2 hydration a PRIOR test (in this file or
+		// Drain any phase-2 hydration a PRIOR test (in this file or
 		// another — `fullHydrationPromise` is a module-level singleton) left
 		// running in the background before wiping the database out from under
 		// it. Phase 2 pages its read with real idle/frame yields now, so a test
