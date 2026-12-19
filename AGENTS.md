@@ -1,6 +1,3 @@
-<!-- bmad:context -->
-<!-- Verified 2026-08-30 against 4dd8127. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
-
 ## kopiika
 
 Offline-first, local-first personal finance tracker. Expo/React Native, TypeScript, Drizzle ORM + expo-sqlite, Zustand, NativeWind. No bank-account linking; balances always derive from an immutable transaction log. Domain/architecture rules: `docs/architecture.md`; sync design: `docs/sync-design.md`. Tickets: Linear (KII-prefixed), via Linear MCP.
@@ -42,5 +39,3 @@ Offline-first, local-first personal finance tracker. Expo/React Native, TypeScri
 - Native iOS builds: never `rm -rf ios/build` (breaks arm64 simulator builds — use `expo prebuild --clean`); Release `xcodebuild` also reuses a stale `main.jsbundle`, same fix.
 - Detox: scroll-then-tap on a virtualized list races RN's render with sync disabled suite-wide — scope `device.enableSynchronization()` tightly around the scroll+tap, not globally.
 - `useAnimatedStyle` must return the same style keys on every branch — a dropped key is never reset, and Jest's Reanimated mock won't catch it.
-
-<!-- /bmad:context -->
