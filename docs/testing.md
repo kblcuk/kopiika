@@ -36,6 +36,17 @@ Do not add E2E tests for validation matrices, picker filtering, balance math, mo
 - Add a focused regression test when fixing a bug if the behavior can be exercised reasonably.
 - Keep E2E coverage small and high-signal. Prefer one representative journey over repeating every entity-type combination.
 
+## A test names the bug it catches
+
+Before writing a test, name the bug it would catch. A test that can only go red when someone changes the value on purpose restates the code, and every deliberate edit then needs a second.
+
+- **Do not restate a value**: a constant compared to its own literal, a label or icon map `toEqual` a copy of itself, a colour copied out of the theme. If the value matters, test what depends on it: the validation it triggers, the bound it must stay under.
+- **Do not assert markup**: class names, NativeWind styles, element order, wrapper views, snapshots. Assert roles, accessible names, visible text, test IDs, or the state an interaction leaves (the row in the DB, the balance on screen).
+- **These look similar and are wanted:** a drift test comparing two copies of one fact maintained apart (`src/utils/__tests__/csv-schema-coverage.test.ts`, the CSV spec against the Drizzle schema); an invariant over constants (ordering, uniqueness, completeness of a registry); a round-trip test that drives real data through export and import.
+- **Mutation-check a test that is green on its first run.** Break the production line it names, watch it go red, restore the line. A test written after its code has never been seen failing, and one that stays green against the broken line asserts nothing.
+- **A fix for a behaviour bug ships with the test that failed without it.** When no test can catch the bug (styling, copy, an asset, native behaviour Jest mocks away), the PR body says so in one line.
+- **A test file past ~1000 lines does not grow** (AGENTS.md, **Keeping it lean**): add the new test to a sibling file split along an existing `describe` seam.
+
 ## E2E Details
 
 Read [../e2e/README.md](../e2e/README.md) before adding or changing Detox tests. It contains the full testing-level matrix, test ID rules, fixture seeding details, synchronization notes, device configuration, platform-specific drag guidance, the delta-vs-absolute-amount rule for shared sessions, and single-file / single-test commands (including the `mise run e2e:ios` wrapper).
