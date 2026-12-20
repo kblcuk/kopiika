@@ -17,7 +17,12 @@ let dbPromise: Promise<DrizzleDb> | null = null;
 export default function getDrizzleDb(runMigrations = true): Promise<DrizzleDb> {
 	if (!dbPromise) {
 		console.info('Initializing new database connection');
-		dbPromise = initializeDb(runMigrations);
+		// A failed init is not cached, so the startup screen's retry opens
+		// the database again instead of replaying the same rejection.
+		dbPromise = initializeDb(runMigrations).catch((e: unknown) => {
+			dbPromise = null;
+			throw e;
+		});
 	}
 	return dbPromise;
 }
