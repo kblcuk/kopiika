@@ -41,6 +41,11 @@ const paperTheme = {
 	colors: { ...DefaultTheme.colors, background: colors.paper.DEFAULT },
 };
 
+// Expo Router wraps this layout in the boundary, so it catches render errors
+// from every nested route and from the layout itself. Its retry remounts the
+// whole layout, DatabaseProvider included, which runs startup again.
+export { ErrorScreen as ErrorBoundary } from '@/src/components/error-screen';
+
 export const unstable_settings = {
 	anchor: '(tabs)',
 };

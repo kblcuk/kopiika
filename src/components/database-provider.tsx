@@ -1,6 +1,5 @@
-import { View, AppState } from 'react-native';
+import { AppState } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import { Text } from './text';
 import { LoadingScreen } from './loading-screen';
 import { useEffect, useState } from 'react';
 import { getDrizzleDb } from '../db';
@@ -57,7 +56,7 @@ export default function DatabaseProvider({
 	const initialize = useStore((state) => state.initialize);
 	const backfillRecurringIfStale = useStore((state) => state.backfillRecurringIfStale);
 	const [isReady, setIsReady] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<Error | null>(null);
 
 	const appReady = isReady && fontsLoaded;
 
@@ -82,7 +81,7 @@ export default function DatabaseProvider({
 			} catch (err) {
 				console.error('App startup error:', err);
 				if (isMounted) {
-					setError(err instanceof Error ? err.message : 'Failed to initialize app');
+					setError(err instanceof Error ? err : new Error(String(err)));
 				}
 			} finally {
 				if (isMounted) {
@@ -196,14 +195,10 @@ export default function DatabaseProvider({
 
 	// Check for a startup error before the loading gate: a DB init failure must
 	// surface even if fonts never resolve, otherwise the only launch diagnostic
-	// would be hidden behind an indefinite spinner.
-	if (error) {
-		return (
-			<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-				<Text>App startup error: {error}</Text>
-			</View>
-		);
-	}
+	// would be hidden behind an indefinite spinner. It is thrown so the root
+	// layout's ErrorBoundary shows it; that boundary's retry remounts this
+	// provider, which runs startup again.
+	if (error) throw error;
 
 	if (!appReady) {
 		return <LoadingScreen />;

@@ -1,8 +1,11 @@
 import React from 'react';
-import { render, waitFor, act } from '@testing-library/react-native';
+import { render, waitFor, act, fireEvent } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import { Slot } from 'expo-router';
+import { renderRouter, screen } from 'expo-router/testing-library';
 import DatabaseProvider from '../database-provider';
+import { ErrorScreen } from '../error-screen';
 import { useStore } from '@/src/store';
 import { getDrizzleDb } from '@/src/db';
 import { getRemindersEnabled } from '@/src/utils/app-prefs';
@@ -123,34 +126,54 @@ describe('DatabaseProvider', () => {
 		});
 	});
 
-	it('shows an error when database startup fails', async () => {
+	// Startup errors are thrown to the root layout's ErrorBoundary, so these
+	// render the provider the way app/_layout.tsx does: as a layout with
+	// ErrorScreen as its boundary.
+	function renderAsRootLayout() {
+		return renderRouter({
+			_layout: {
+				default: () => (
+					<DatabaseProvider fontsLoaded={true}>
+						<Slot />
+					</DatabaseProvider>
+				),
+				ErrorBoundary: ErrorScreen,
+			},
+			index: () => <Text>ready</Text>,
+		});
+	}
+
+	it('shows the error screen when database startup fails', async () => {
 		jest.mocked(getDrizzleDb).mockRejectedValue(new Error('boom'));
 
-		const { getByText } = render(
-			<DatabaseProvider fontsLoaded={true}>
-				<Text>ready</Text>
-			</DatabaseProvider>
-		);
+		renderAsRootLayout();
 
-		await waitFor(() => {
-			expect(getByText('App startup error: boom')).toBeTruthy();
-		});
-
+		await waitFor(() => expect(screen.getByTestId('error-screen')).toBeTruthy());
+		expect(screen.getByText('boom')).toBeTruthy();
 		expect(mockInitialize).not.toHaveBeenCalled();
 	});
 
-	it('shows an error when store hydration fails', async () => {
+	it('shows the error screen when store hydration fails', async () => {
 		mockInitialize.mockRejectedValue(new Error('hydrate failed'));
 
-		const { getByText } = render(
-			<DatabaseProvider fontsLoaded={true}>
-				<Text>ready</Text>
-			</DatabaseProvider>
-		);
+		renderAsRootLayout();
 
-		await waitFor(() => {
-			expect(getByText('App startup error: hydrate failed')).toBeTruthy();
-		});
+		await waitFor(() => expect(screen.getByTestId('error-screen')).toBeTruthy());
+		expect(screen.getByText('hydrate failed')).toBeTruthy();
+	});
+
+	it('runs startup again when the error screen retries', async () => {
+		jest.mocked(getDrizzleDb).mockRejectedValueOnce(new Error('disk busy'));
+
+		renderAsRootLayout();
+
+		await waitFor(() => expect(screen.getByText('disk busy')).toBeTruthy());
+		fireEvent.press(screen.getByText('Try again'));
+
+		await waitFor(() => expect(screen.getByText('ready')).toBeTruthy());
+		expect(screen.queryByTestId('error-screen')).toBeNull();
+		expect(getDrizzleDb).toHaveBeenCalledTimes(2);
+		expect(mockInitialize).toHaveBeenCalledTimes(1);
 	});
 
 	// Future recurring occurrences are virtual, so there is no row whose
