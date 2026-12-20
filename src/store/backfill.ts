@@ -21,17 +21,28 @@ import type { AppState, StoreGet, StoreSet } from './types';
 // vanish from every surface for a full day.
 let lastBackfillCivilDate: string | null = null;
 
-// Serializes `backfillRecurringIfStale` runs. See the action for why
-// overlapping runs are reachable and what they break. `.catch` applies to the
-// chain, never to the promise returned to the caller.
+// Every writer of recurrence occurrences runs on this one chain: two writers
+// that read the store before either has written compute the same deterministic
+// occurrence ids, and the second batch-create dies on the primary key. Most
+// entries are dispatched with `void`, so that rejection would go unhandled.
 let backfillChain: Promise<void> = Promise.resolve();
+
+/**
+ * Runs `task` once every backfill queued before it has settled. The returned
+ * promise rejects with the task's error; the chain itself never stays
+ * rejected. A task must not wait on the chain itself, or it waits forever.
+ */
+export function serializeWithBackfills(task: () => Promise<void>): Promise<void> {
+	backfillChain = backfillChain.catch(() => {}).then(task);
+	return backfillChain;
+}
 
 // Test-only: lets the test file reset the throttle between cases.
 export function _resetBackfillThrottleForTests(): void {
 	lastBackfillCivilDate = null;
 }
 
-export async function backfillRecurrences(
+async function backfillRecurrences(
 	templates: RecurrenceTemplate[],
 	existingTransactions: Transaction[],
 	entities: Entity[],
@@ -142,34 +153,44 @@ export async function backfillRecurrences(
 
 /** The backfill that follows the phase-2 swap in `completePhase2`. */
 export function runStartupBackfill(get: StoreGet, set: StoreSet): Promise<void> {
-	// The swap landed (isFullyHydrated is true). Route the startup backfill
-	// through `backfillChain` — the same serialization `backfillRecurringIfStale`
-	// uses — because the gate is already open at this point (phase 1
-	// resolved `initialize()`), so the foreground listener can invoke
-	// `backfillRecurringIfStale` concurrently with this backfill. Without a
-	// shared chain both would compute the same deterministic occurrence ids
-	// independently and collide on insert (the exact PK-collision failure
-	// `backfillChain` exists to prevent). `.catch` applies to the chain, never
-	// to this function.
-	backfillChain = backfillChain
-		.catch(() => {})
-		.then(async () => {
-			try {
-				await backfillRecurrences(
-					get().recurrenceTemplates,
-					get().transactions,
-					get().entities,
-					set
-				);
-				lastBackfillCivilDate = toCivilDate(Date.now());
-			} catch (error) {
-				console.error('Startup recurrence backfill failed:', error);
-			}
-		});
-	return backfillChain;
+	// Phase 1 already opened the gate, so the foreground listener can queue a
+	// staleness backfill while this one runs.
+	return serializeWithBackfills(async () => {
+		try {
+			await backfillRecurrences(
+				get().recurrenceTemplates,
+				get().transactions,
+				get().entities,
+				set
+			);
+			lastBackfillCivilDate = toCivilDate(Date.now());
+		} catch (error) {
+			console.error('Startup recurrence backfill failed:', error);
+		}
+	});
 }
 
-/** The backfill that follows a CSV import in `replaceStoreData`. Never throws. */
+/**
+ * Materializes the due occurrences of a series that was just created. Not
+ * throttled: the series is new, so no earlier run has seen it.
+ */
+export function backfillNewSeries(
+	template: RecurrenceTemplate,
+	get: StoreGet,
+	set: StoreSet
+): Promise<void> {
+	// Reads the store inside the task: a backfill queued ahead of this one may
+	// already have materialized the series.
+	return serializeWithBackfills(() =>
+		backfillRecurrences([template], get().transactions, get().entities, set)
+	);
+}
+
+/**
+ * The backfill that follows a CSV import in `replaceStoreData`. Never throws.
+ * Calls `backfillRecurrences` directly instead of queueing: the whole import
+ * already runs on the chain, and queueing here would wait on itself.
+ */
 export async function backfillImportedRecurrences(
 	templates: RecurrenceTemplate[],
 	transactions: Transaction[],
@@ -201,29 +222,23 @@ export async function backfillRecurringIfStale(get: StoreGet, set: StoreSet): Pr
 	// by completePhase2; this staleness path waits for full hydration.
 	if (!get().isFullyHydrated) return;
 
-	// Serialized: both call sites dispatch with `void` — the
-	// foreground listener and the midnight timer — and the civil-date guard
-	// below is only set AFTER the await, so two overlapping entries both pass
-	// it, both generate the same deterministic occurrence ids, and the second
-	// batch-create dies on the primary key with nobody to catch it.
-	backfillChain = backfillChain
-		.catch(() => {})
-		.then(async () => {
-			const today = toCivilDate(Date.now());
-			if (lastBackfillCivilDate === today) return;
-			const state = get();
-			await backfillRecurrences(
-				state.recurrenceTemplates,
-				state.transactions,
-				state.entities,
-				set
-			);
-			lastBackfillCivilDate = today;
-			// The civil day rolled over: yesterday's upcoming occurrences are
-			// now due and materialized, so they must drop out of the pending
-			// reminder set — and, being unconfirmed and due, they also raise
-			// the badge count.
-			await syncNotificationSurfaces(get);
-		});
-	return backfillChain;
+	// The civil-date guard below is only stamped after the await, so two
+	// overlapping runs would both pass it without the chain.
+	return serializeWithBackfills(async () => {
+		const today = toCivilDate(Date.now());
+		if (lastBackfillCivilDate === today) return;
+		const state = get();
+		await backfillRecurrences(
+			state.recurrenceTemplates,
+			state.transactions,
+			state.entities,
+			set
+		);
+		lastBackfillCivilDate = today;
+		// The civil day rolled over: yesterday's upcoming occurrences are
+		// now due and materialized, so they must drop out of the pending
+		// reminder set — and, being unconfirmed and due, they also raise
+		// the badge count.
+		await syncNotificationSurfaces(get);
+	});
 }

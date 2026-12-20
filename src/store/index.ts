@@ -29,7 +29,7 @@ import {
 	syncNotificationSurfaces,
 	syncReminders,
 } from './notification-sync';
-import { backfillRecurrences, backfillRecurringIfStale } from './backfill';
+import { backfillNewSeries, backfillRecurringIfStale, serializeWithBackfills } from './backfill';
 import { initializeStore, replaceStoreData, whenStoreFullyHydrated } from './hydration';
 
 export { getUnconfirmedCount };
@@ -82,7 +82,11 @@ export const useStore = create<AppState>((set, get) => {
 
 		whenFullyHydrated: whenStoreFullyHydrated,
 
-		replaceAllData: (...args) => replaceStoreData(set, get, ...args),
+		// On the backfill chain as a whole, not just its own backfill step: a
+		// backfill already running against the pre-import state would otherwise
+		// write its rows after the import's wipe.
+		replaceAllData: (...args) =>
+			serializeWithBackfills(() => replaceStoreData(set, get, ...args)),
 
 		setCurrentPeriod: (period) => set({ currentPeriod: period }),
 		setDraggedEntity: (entity) => set({ draggedEntity: entity }),
@@ -454,14 +458,10 @@ export const useStore = create<AppState>((set, get) => {
 
 			// A template whose first occurrence is already due (start ≤ now) should
 			// materialize immediately as an unconfirmed past-due row; future
-			// occurrences are derived on demand, never stored. backfillRecurrences
-			// (unthrottled) handles past-due materialization + its own dedup.
-			await backfillRecurrences(
-				[{ ...stampedTemplate, exclusions: [] }],
-				get().transactions,
-				get().entities,
-				set
-			);
+			// occurrences are derived on demand, never stored. Only this step is
+			// queued: the permission prompt below can wait on the user for as
+			// long as they like, and must not hold every other backfill back.
+			await backfillNewSeries({ ...stampedTemplate, exclusions: [] }, get, set);
 
 			// Request permission on first recurring transaction (contextual ask) —
 			// side effect, local only by construction.

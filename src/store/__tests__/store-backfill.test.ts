@@ -6,7 +6,7 @@ import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import * as notifications from '@/src/services/notifications';
 import { toCivilDate } from '@/src/utils/recurrence';
 import { setRemindersEnabled } from '@/src/utils/app-prefs';
-import { resetStoreForTest } from './store-test-setup';
+import { makeEntity, resetStoreForTest } from './store-test-setup';
 
 describe('Store Data Integrity', () => {
 	beforeEach(resetStoreForTest);
@@ -367,6 +367,114 @@ describe('Store Data Integrity', () => {
 				).toEqual(['conc-tmpl:2026-08-08', 'conc-tmpl:2026-08-09', 'conc-tmpl:2026-08-10']);
 				expect(await db.getTransactionsBySeriesId('conc-tmpl')).toHaveLength(3);
 			} finally {
+				dateSpy.mockRestore();
+			}
+		});
+
+		// The foreground listener and the midnight timer can fire at any moment,
+		// so this queues a staleness backfill on the exact state change that
+		// gives both writers the same template to materialize. Each test then
+		// fails unless the other writer waits its turn on the shared chain.
+		const queueStaleBackfillWhenTemplatesChange = () => {
+			let queued: Promise<void> | undefined;
+			const unsubscribe = useStore.subscribe((state, prev) => {
+				if (queued || state.recurrenceTemplates === prev.recurrenceTemplates) return;
+				queued = useStore.getState().backfillRecurringIfStale();
+			});
+			return { queued: () => queued, unsubscribe };
+		};
+
+		test('a new series materializes once when a staleness backfill overlaps it', async () => {
+			const acc = makeEntity('race-new-acc', 'account');
+			const cat = makeEntity('race-new-cat', 'category', { position: 1 });
+			await db.createEntity(acc);
+			await db.createEntity(cat);
+			useStore.setState({ entities: [acc, cat], recurrenceTemplates: [], transactions: [] });
+
+			const dateSpy = spyOn(Date, 'now').mockReturnValue(
+				new Date(2026, 7, 10, 12, 0, 0, 0).getTime()
+			);
+			const stale = queueStaleBackfillWhenTemplatesChange();
+			try {
+				await useStore.getState().addRecurringTransaction(
+					{
+						from_entity_id: acc.id,
+						to_entity_id: cat.id,
+						amount_minor: 1000,
+						currency: 'USD',
+						timestamp: new Date(2026, 7, 8, 9, 0, 0, 0).getTime(),
+					},
+					{ rule: { type: 'daily' }, endDate: null, endCount: null }
+				);
+				expect(stale.queued()).toBeDefined();
+				await stale.queued();
+
+				const seriesId = useStore.getState().recurrenceTemplates[0]!.id;
+				expect(
+					useStore
+						.getState()
+						.transactions.map((t) => t.id)
+						.sort()
+				).toEqual([
+					`${seriesId}:2026-08-08`,
+					`${seriesId}:2026-08-09`,
+					`${seriesId}:2026-08-10`,
+				]);
+				expect(await db.getTransactionsBySeriesId(seriesId)).toHaveLength(3);
+			} finally {
+				stale.unsubscribe();
+				dateSpy.mockRestore();
+			}
+		});
+
+		test('a CSV import materializes once when a staleness backfill overlaps it', async () => {
+			const acc = makeEntity('race-imp-acc', 'account');
+			const cat = makeEntity('race-imp-cat', 'category', { position: 1 });
+			const start = new Date(2026, 7, 8, 9, 0, 0, 0).getTime();
+			const template: RecurrenceTemplate = {
+				id: 'race-imp-tmpl',
+				from_entity_id: acc.id,
+				to_entity_id: cat.id,
+				amount_minor: 1000,
+				currency: 'USD',
+				rule: JSON.stringify({ type: 'daily' }),
+				start_date: start,
+				end_date: null,
+				end_count: null,
+				created_at: start,
+				exclusions: [],
+			};
+
+			const dateSpy = spyOn(Date, 'now').mockReturnValue(
+				new Date(2026, 7, 10, 12, 0, 0, 0).getTime()
+			);
+			// The import swallows its own backfill failure, so the warning is
+			// the only trace a collision leaves when the staleness run wins.
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+			const stale = queueStaleBackfillWhenTemplatesChange();
+			try {
+				await useStore.getState().replaceAllData([acc, cat], [], [], [template], []);
+				expect(stale.queued()).toBeDefined();
+				await stale.queued();
+
+				expect(warnSpy).not.toHaveBeenCalledWith(
+					'Failed to backfill imported recurrences',
+					expect.anything()
+				);
+				expect(
+					useStore
+						.getState()
+						.transactions.map((t) => t.id)
+						.sort()
+				).toEqual([
+					'race-imp-tmpl:2026-08-08',
+					'race-imp-tmpl:2026-08-09',
+					'race-imp-tmpl:2026-08-10',
+				]);
+				expect(await db.getTransactionsBySeriesId(template.id)).toHaveLength(3);
+			} finally {
+				stale.unsubscribe();
+				warnSpy.mockRestore();
 				dateSpy.mockRestore();
 			}
 		});
