@@ -1,14 +1,6 @@
 import { useState, useMemo, useCallback, useDeferredValue, useEffect, useRef } from 'react';
 import { showSeriesScopeAlert, type SeriesScope } from '@/src/components/series-action-sheet';
-import {
-	View,
-	TextInput,
-	SectionList,
-	ActivityIndicator,
-	Pressable,
-	Alert,
-	Modal,
-} from 'react-native';
+import { View, TextInput, SectionList, ActivityIndicator, Pressable, Alert } from 'react-native';
 import { Text } from '@/src/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
@@ -22,15 +14,10 @@ import type { Transaction, EntityWithBalance, MarketValueSnapshot } from '@/src/
 import { PeriodPicker } from '@/src/components/period-picker';
 import { EntityFilter } from '@/src/components/entity-filter';
 import { ReservationSummary } from '@/src/components/reservation-summary';
+import { SnapshotEditorModal } from '@/src/components/snapshot-editor-modal';
 import { TransactionRow } from '@/src/components/transaction-row';
 import { TransactionModal } from '@/src/components/transaction-modal';
-import {
-	amountMatchesSearch,
-	formatAmount,
-	formatAmountForInput,
-	parseAmountToMinor,
-	getCurrencySymbol,
-} from '@/src/utils/format';
+import { amountMatchesSearch, formatAmount } from '@/src/utils/format';
 import { isEntityDeleted } from '@/src/utils/entity-display';
 import { isDue } from '@/src/utils/due';
 import { toCivilDate } from '@/src/utils/recurrence';
@@ -39,12 +26,6 @@ import { pickInitialScrollSectionIndex } from '@/src/utils/history-scroll';
 import { consumePendingHistoryFilter } from '@/src/utils/history-nav-signal';
 import { colors } from '@/src/theme/colors';
 import { TestIDs } from '@/e2e/support/test-ids';
-import {
-	sharedNumericTextInputProps,
-	sharedTextInputProps,
-	styles,
-	textInputClassNames,
-} from '@/src/styles/text-input';
 
 interface TransactionSection {
 	title: string;
@@ -53,9 +34,6 @@ interface TransactionSection {
 	isUnconfirmed?: boolean;
 }
 
-// `formatDayLabel`, `groupTransactionsByDay`, `parseSnapshotDateInput`
-// and the other pure helpers below live in this screen module. Move to
-// `src/utils/` so they're reusable + unit-testable independently of the screen.
 function formatDayLabel(timestamp: number): string {
 	const date = new Date(timestamp);
 	const today = new Date();
@@ -96,39 +74,12 @@ function groupTransactionsByDay(transactions: Transaction[]): TransactionSection
 		}));
 }
 
-function formatSnapshotDateInput(timestamp: number): string {
-	const date = new Date(timestamp);
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-		date.getDate()
-	).padStart(2, '0')}`;
-}
-
-function parseSnapshotDateInput(input: string): number | null {
-	const trimmed = input.trim();
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-	if (!match) return null;
-
-	const year = Number(match[1]);
-	const month = Number(match[2]);
-	const day = Number(match[3]);
-	const date = new Date(year, month - 1, day);
-
-	if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-		return null;
-	}
-
-	date.setHours(0, 0, 0, 0);
-	return date.getTime();
-}
-
 export default function HistoryScreen() {
 	const router = useRouter();
 	const [selectedPeriod, setSelectedPeriod] = useState(getCurrentPeriod());
 	const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
 	const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 	const [editingSnapshot, setEditingSnapshot] = useState<MarketValueSnapshot | null>(null);
-	const [editingSnapshotAmount, setEditingSnapshotAmount] = useState('');
-	const [editingSnapshotDate, setEditingSnapshotDate] = useState('');
 	// null until the user answers the scope prompt in handleEdit. Deleting from
 	// the modal now acts on this without prompting, so a default here
 	// would silently pick a scope nobody chose.
@@ -142,25 +93,16 @@ export default function HistoryScreen() {
 	// background sync don't yank a scrolled-down user back to the top.
 	const lastScrollInputKey = useRef<string | null>(null);
 
-	const {
-		transactions,
-		entities,
-		recurrenceTemplates,
-		marketValueSnapshots,
-		updateMarketValueSnapshot,
-		deleteMarketValueSnapshot,
-		appCurrency,
-	} = useStore(
-		useShallow((state) => ({
-			transactions: state.transactions,
-			entities: state.entities,
-			recurrenceTemplates: state.recurrenceTemplates,
-			marketValueSnapshots: state.marketValueSnapshots,
-			updateMarketValueSnapshot: state.updateMarketValueSnapshot,
-			deleteMarketValueSnapshot: state.deleteMarketValueSnapshot,
-			appCurrency: state.appCurrency,
-		}))
-	);
+	const { transactions, entities, recurrenceTemplates, marketValueSnapshots, appCurrency } =
+		useStore(
+			useShallow((state) => ({
+				transactions: state.transactions,
+				entities: state.entities,
+				recurrenceTemplates: state.recurrenceTemplates,
+				marketValueSnapshots: state.marketValueSnapshots,
+				appCurrency: state.appCurrency,
+			}))
+		);
 
 	// On every focus (including initial mount), consume the pending nav
 	// signal and reset to defaults if none. Producers (Dashboard / Summary)
@@ -339,25 +281,6 @@ export default function HistoryScreen() {
 			.sort((a, b) => b.date - a.date);
 	}, [marketValueSnapshots, selectedEntityId, isInvestmentSelected]);
 
-	const editingSnapshotCurrency =
-		editingSnapshot?.currency ?? selectedEntity?.currency ?? appCurrency;
-	const parsedSnapshotAmountMinor = useMemo(
-		() => parseAmountToMinor(editingSnapshotAmount, editingSnapshotCurrency),
-		[editingSnapshotAmount, editingSnapshotCurrency]
-	);
-	const parsedSnapshotDate = useMemo(
-		() => parseSnapshotDateInput(editingSnapshotDate),
-		[editingSnapshotDate]
-	);
-	const today = new Date();
-	today.setHours(0, 0, 0, 0);
-	const todayStart = today.getTime();
-	const isSnapshotAmountValid =
-		!Number.isNaN(parsedSnapshotAmountMinor) && parsedSnapshotAmountMinor >= 0;
-	const isSnapshotDateValid = parsedSnapshotDate !== null && parsedSnapshotDate <= todayStart;
-	const canSaveSnapshot =
-		editingSnapshot !== null && isSnapshotAmountValid && isSnapshotDateValid;
-
 	const periodTotals = useMemo(() => {
 		const count = filteredTransactions.length;
 		if (!selectedEntityId) return { count, inflow: null, outflow: null };
@@ -399,80 +322,6 @@ export default function HistoryScreen() {
 		setEditingTransaction(null);
 		setEditScope(null);
 	};
-
-	const handleEditSnapshot = useCallback((snapshot: MarketValueSnapshot) => {
-		setEditingSnapshot(snapshot);
-		setEditingSnapshotAmount(formatAmountForInput(snapshot.amount_minor, snapshot.currency));
-		setEditingSnapshotDate(formatSnapshotDateInput(snapshot.date));
-	}, []);
-
-	const handleCloseSnapshotEditor = useCallback(() => {
-		setEditingSnapshot(null);
-		setEditingSnapshotAmount('');
-		setEditingSnapshotDate('');
-	}, []);
-
-	const handleSaveSnapshot = useCallback(async () => {
-		if (!editingSnapshot) return;
-
-		if (Number.isNaN(parsedSnapshotAmountMinor) || parsedSnapshotAmountMinor < 0) {
-			Alert.alert('Invalid Amount', 'Enter a valid non-negative market value amount.');
-			return;
-		}
-
-		if (parsedSnapshotDate === null) {
-			Alert.alert('Invalid Date', 'Enter the date as YYYY-MM-DD.');
-			return;
-		}
-		if (parsedSnapshotDate > todayStart) {
-			Alert.alert('Invalid Date', 'Market value snapshots cannot be dated in the future.');
-			return;
-		}
-
-		try {
-			await updateMarketValueSnapshot(editingSnapshot.id, {
-				amount_minor: parsedSnapshotAmountMinor,
-				date: parsedSnapshotDate,
-			});
-			handleCloseSnapshotEditor();
-		} catch (error) {
-			console.error('Failed to update market value snapshot:', error);
-			Alert.alert('Save failed', 'Could not update the snapshot. Please try again.');
-		}
-	}, [
-		editingSnapshot,
-		parsedSnapshotAmountMinor,
-		parsedSnapshotDate,
-		todayStart,
-		updateMarketValueSnapshot,
-		handleCloseSnapshotEditor,
-	]);
-
-	const handleDeleteSnapshot = useCallback(() => {
-		if (!editingSnapshot) return;
-		const snapshotId = editingSnapshot.id;
-
-		const performDelete = async () => {
-			try {
-				await deleteMarketValueSnapshot(snapshotId);
-				handleCloseSnapshotEditor();
-			} catch (error) {
-				console.error('Failed to delete market value snapshot:', error);
-				Alert.alert('Delete failed', 'Could not delete the snapshot. Please try again.');
-			}
-		};
-
-		Alert.alert('Delete Snapshot', 'Delete this market value snapshot?', [
-			{ text: 'Cancel', style: 'cancel' },
-			{
-				text: 'Delete',
-				style: 'destructive',
-				onPress: () => {
-					void performDelete();
-				},
-			},
-		]);
-	}, [editingSnapshot, deleteMarketValueSnapshot, handleCloseSnapshotEditor]);
 
 	// For the edit modal, we need EntityWithBalance objects
 	const getEntityWithBalance = (entityId: string): EntityWithBalance | null => {
@@ -570,7 +419,7 @@ export default function HistoryScreen() {
 							return (
 								<Pressable
 									key={snapshot.id}
-									onPress={() => handleEditSnapshot(snapshot)}
+									onPress={() => setEditingSnapshot(snapshot)}
 									className={`flex-row items-center justify-between px-4 py-3 ${
 										index > 0 ? 'border-t border-paper-300' : ''
 									}`}
@@ -592,7 +441,7 @@ export default function HistoryScreen() {
 				)}
 			</View>
 		);
-	}, [entitySnapshots, handleEditSnapshot, isInvestmentSelected]);
+	}, [entitySnapshots, isInvestmentSelected]);
 
 	return (
 		<SafeAreaView className="flex-1 bg-paper-50" edges={['top']} testID="history-screen">
@@ -740,110 +589,13 @@ export default function HistoryScreen() {
 				)}
 			</View>
 
-			<Modal
-				visible={editingSnapshot !== null}
-				animationType="slide"
-				presentationStyle="pageSheet"
-				onRequestClose={handleCloseSnapshotEditor}
-			>
-				<SafeAreaView className="flex-1 bg-paper-50" edges={['top']}>
-					<View className="flex-row items-center justify-between border-b border-paper-300 px-5 py-4">
-						<Pressable onPress={handleCloseSnapshotEditor} hitSlop={20}>
-							<Text className="font-sans text-base text-ink-muted">Cancel</Text>
-						</Pressable>
-						<View className="items-center">
-							<Text className="font-sans-semibold text-base text-ink">
-								Edit Snapshot
-							</Text>
-							{selectedEntity && (
-								<Text className="font-sans text-xs text-ink-muted">
-									{selectedEntity.name}
-								</Text>
-							)}
-						</View>
-						<Pressable
-							onPress={() => void handleSaveSnapshot()}
-							hitSlop={20}
-							disabled={!canSaveSnapshot}
-						>
-							<Text
-								className={`font-sans-semibold text-base ${
-									canSaveSnapshot ? 'text-accent' : 'text-ink-muted'
-								}`}
-							>
-								Save
-							</Text>
-						</Pressable>
-					</View>
-
-					<View className="px-5 pt-6">
-						<View className="mb-6">
-							<Text className="mb-2 font-sans text-sm uppercase tracking-wider text-ink-muted">
-								Market Value
-							</Text>
-							<View className={textInputClassNames.inlineContainer}>
-								<TextInput
-									{...sharedNumericTextInputProps}
-									keyboardType="number-pad"
-									value={editingSnapshotAmount}
-									onChangeText={setEditingSnapshotAmount}
-									placeholder="0"
-									className={textInputClassNames.primaryAmountInput}
-									style={styles.input}
-									placeholderTextColor={colors.ink.placeholder}
-									testID="snapshot-edit-amount-input"
-								/>
-								<Text className={textInputClassNames.suffixLarge}>
-									{getCurrencySymbol(selectedEntity?.currency ?? appCurrency)}
-								</Text>
-							</View>
-							{editingSnapshotAmount.length > 0 && !isSnapshotAmountValid && (
-								<Text className="mt-1 font-sans text-xs text-negative">
-									Enter a valid non-negative market value.
-								</Text>
-							)}
-						</View>
-
-						<View className="mb-6">
-							<Text className="mb-2 font-sans text-sm uppercase tracking-wider text-ink-muted">
-								Snapshot Date
-							</Text>
-							<View className={textInputClassNames.container}>
-								<TextInput
-									{...sharedTextInputProps}
-									value={editingSnapshotDate}
-									onChangeText={setEditingSnapshotDate}
-									placeholder="YYYY-MM-DD"
-									className={textInputClassNames.input}
-									style={styles.input}
-									placeholderTextColor={colors.ink.placeholder}
-									autoCapitalize="none"
-									autoCorrect={false}
-									testID="snapshot-edit-date-input"
-								/>
-							</View>
-							<Text className="mt-1 font-sans text-xs text-ink-muted">
-								Use the `YYYY-MM-DD` format. Future dates aren&apos;t allowed.
-							</Text>
-							{editingSnapshotDate.length > 0 && !isSnapshotDateValid && (
-								<Text className="mt-1 font-sans text-xs text-negative">
-									Enter a valid current or past date.
-								</Text>
-							)}
-						</View>
-
-						<Pressable
-							onPress={handleDeleteSnapshot}
-							className="items-center rounded-lg border border-negative/30 bg-negative/10 py-3"
-							testID="snapshot-edit-delete-button"
-						>
-							<Text className="font-sans-semibold text-base text-negative">
-								Delete Snapshot
-							</Text>
-						</Pressable>
-					</View>
-				</SafeAreaView>
-			</Modal>
+			{editingSnapshot && (
+				<SnapshotEditorModal
+					snapshot={editingSnapshot}
+					entityName={selectedEntity?.name}
+					onClose={() => setEditingSnapshot(null)}
+				/>
+			)}
 
 			{/* Edit transaction modal */}
 			{editingTransaction && (
