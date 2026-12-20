@@ -44,7 +44,7 @@ export function CreateTransactionForm({
 			bindings={{
 				appCurrency: fromEntity.currency,
 				entities,
-				transactions: [],
+				allTimeTransactions: [],
 				getEntities: () => entities,
 				getTransaction: () => undefined,
 				createTransactionBatch: async (rows) => {

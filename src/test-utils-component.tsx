@@ -1,5 +1,7 @@
 import { useStore } from '@/src/store';
-import type { Entity, Plan, Transaction, MarketValueSnapshot } from '@/src/types';
+import { buildBalanceSeed } from '@/src/store/hydration-seed';
+import { getPeriodRange } from '@/src/types';
+import type { BalanceSeedGroup, Entity, Plan, Transaction, MarketValueSnapshot } from '@/src/types';
 
 /**
  * Setup store state for component tests
@@ -21,6 +23,7 @@ export function setupStoreForTest({
 		entities,
 		plans,
 		transactions,
+		balanceSeed: [],
 		marketValueSnapshots,
 		currentPeriod,
 		isLoading: false,
@@ -29,6 +32,23 @@ export function setupStoreForTest({
 		// Explicit so a test that flips the pref can't leak it into the next one
 		// (`setState` merges).
 		bubbleGestureMode: 'tap-adds',
+	});
+}
+
+/**
+ * Puts the store in the phase-1 state: `groups` stand in for the confirmed
+ * history before the store's current period, which phase 2 has not loaded.
+ */
+export function setPhase1Seed(
+	groups: (Omit<BalanceSeedGroup, 'currency'> & { currency?: string })[]
+) {
+	const periodStart = getPeriodRange(useStore.getState().currentPeriod).start;
+	useStore.setState({
+		balanceSeed: buildBalanceSeed(
+			groups.map((g) => ({ currency: 'USD', ...g })),
+			periodStart
+		),
+		isFullyHydrated: false,
 	});
 }
 

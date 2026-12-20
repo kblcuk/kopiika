@@ -58,7 +58,7 @@ type TransactionFormBindings = Pick<
 	| 'appCurrency'
 > & {
 	entities: EntityWithBalance[];
-	transactions: Transaction[];
+	allTimeTransactions: Transaction[];
 	getEntities: () => Entity[];
 	getTransaction: (id: string) => Transaction | undefined;
 	confirmTransactionFlow: (transaction: Transaction) => Promise<void>;
@@ -699,7 +699,7 @@ export function TransactionForm({
 				{/* Fund from savings — show when source is an account with reservations */}
 				{!isEditing && displayFromEntity?.type === 'account' && (
 					<SavingsFundingForm
-						transactions={bindings.transactions}
+						transactions={bindings.allTimeTransactions}
 						entities={entities}
 						ref={fundingRef}
 						accountEntityId={displayFromEntity.id}

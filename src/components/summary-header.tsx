@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '@/src/store';
+import { useAllTimeTransactions } from '@/src/hooks/use-hydrated-history';
 import {
 	computeSummary,
 	getEntitiesWithBalance,
@@ -10,28 +11,23 @@ import { SummaryHeaderView, type SummaryHeaderViewProps } from './summary-header
 
 // Hook to compute summary values
 export function useSummary(): SummaryData {
-	const { entities, plans, transactions, balanceSeed, currentPeriod } = useStore(
+	const { entities, plans, transactions, currentPeriod } = useStore(
 		useShallow((state) => ({
 			entities: state.entities,
 			plans: state.plans,
 			transactions: state.transactions,
-			balanceSeed: state.balanceSeed,
 			currentPeriod: state.currentPeriod,
 		}))
 	);
+	const allTimeTransactions = useAllTimeTransactions();
 
 	return useMemo(() => {
-		// Use getEntitiesWithBalance for correct balance calculation (handles both in/out transactions)
-		// Accounts are all-time, so during the phase-2 hydration window
-		// they must also see `balanceSeed` — the pre-period confirmed history
-		// collapsed into synthetic aggregate rows — or the headline balance
-		// undercounts by exactly that history until the background swap lands.
-		// Categories are period-scoped and never see seed rows (they're always
-		// pre-period), so they're left on `transactions` alone.
+		// Accounts are all-time; categories are period-scoped and stay on the
+		// loaded rows.
 		const accountsWithBalance = getEntitiesWithBalance(
 			entities,
 			plans,
-			[...transactions, ...balanceSeed],
+			allTimeTransactions,
 			currentPeriod,
 			'account'
 		);
@@ -43,7 +39,7 @@ export function useSummary(): SummaryData {
 			'category'
 		);
 		return computeSummary(accountsWithBalance, categoriesWithBalance);
-	}, [entities, plans, transactions, balanceSeed, currentPeriod]);
+	}, [entities, plans, transactions, allTimeTransactions, currentPeriod]);
 }
 
 export function SummaryHeader(

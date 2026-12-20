@@ -4,6 +4,7 @@ import {
 	setupStoreForTest,
 	createMockEntity,
 	createMockTransaction,
+	setPhase1Seed,
 } from '@/src/test-utils-component';
 import type { EntityWithBalance } from '@/src/types';
 import { useStore } from '@/src/store';
@@ -76,5 +77,36 @@ describe('EntityDetailModal reservation form', () => {
 		});
 		// The sheet closes once the submit promise settles, after the assertion above.
 		await act(async () => {});
+	});
+
+	it('shows the full reservation in the "Reserved for" rows during phase 1', () => {
+		// This period's 100.00 is in `transactions`; an older 500.00 reservation
+		// and a pair reserved only before this period live in the seed.
+		setupStoreForTest({
+			entities: [
+				createMockEntity({ id: 'account-1', type: 'account', name: 'Checking' }),
+				createMockEntity({ id: 'saving-1', type: 'saving', name: 'Vacation' }),
+				createMockEntity({ id: 'saving-2', type: 'saving', name: 'Car' }),
+			],
+			transactions: [
+				createMockTransaction({
+					id: 'tx-this-period',
+					from_entity_id: 'account-1',
+					to_entity_id: 'saving-1',
+					amount_minor: 10000,
+				}),
+			],
+		});
+		setPhase1Seed([
+			{ from_entity_id: 'account-1', to_entity_id: 'saving-1', total_minor: 50000 },
+			{ from_entity_id: 'account-1', to_entity_id: 'saving-2', total_minor: 30000 },
+		]);
+
+		const { getByTestId } = render(
+			<EntityDetailModal visible={true} entity={account} onClose={jest.fn()} />
+		);
+
+		expect(getByTestId('account-reservation-row-saving-1')).toHaveTextContent(/600\.00/);
+		expect(getByTestId('account-reservation-row-saving-2')).toHaveTextContent(/300\.00/);
 	});
 });

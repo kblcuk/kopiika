@@ -46,7 +46,6 @@ type EntityBindings = Pick<
 	ReturnType<typeof useStore.getState>,
 	| 'plans'
 	| 'currentPeriod'
-	| 'transactions'
 	| 'entities'
 	| 'setPlan'
 	| 'deletePlan'
@@ -61,6 +60,7 @@ type EntityBindings = Pick<
 	| 'marketValueSnapshots'
 	| 'reserveToSaving'
 > & {
+	allTimeTransactions: Transaction[];
 	accounts: EntityWithBalance[];
 	savings: EntityWithBalance[];
 	getReservationNet: (accountId: string, savingId: string) => Promise<number>;
@@ -125,7 +125,7 @@ export function EntityDetailForm({
 	const {
 		plans,
 		currentPeriod,
-		transactions,
+		allTimeTransactions,
 		entities,
 		setPlan,
 		deletePlan,
@@ -764,7 +764,7 @@ export function EntityDetailForm({
 						{/* Reserved for — per-saving breakdown */}
 						<AccountReservationsSection
 							entity={entity}
-							transactions={transactions}
+							transactions={allTimeTransactions}
 							entities={entities}
 							savings={savings}
 							onSelectSaving={setReservationSaving}
@@ -819,7 +819,7 @@ export function EntityDetailForm({
 				{entity.type === 'saving' && (
 					<SavingReservationsSection
 						entity={entity}
-						transactions={transactions}
+						transactions={allTimeTransactions}
 						entities={entities}
 						accounts={accounts}
 						onSelectAccount={setReservationAccount}

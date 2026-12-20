@@ -31,7 +31,7 @@ export function PracticePlanForm({
 			bindings={{
 				plans: [],
 				currentPeriod: period,
-				transactions: [],
+				allTimeTransactions: [],
 				entities: [entity],
 				accounts: [],
 				savings: [],

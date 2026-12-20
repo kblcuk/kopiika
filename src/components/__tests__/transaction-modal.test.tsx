@@ -2,7 +2,11 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { TransactionModal } from '../transaction-modal';
-import { setupStoreForTest } from '@/src/test-utils-component';
+import {
+	createMockTransaction,
+	setPhase1Seed,
+	setupStoreForTest,
+} from '@/src/test-utils-component';
 import type { Entity, EntityWithBalance } from '@/src/types';
 import { useStore } from '@/src/store';
 
@@ -62,6 +66,45 @@ describe('TransactionModal', () => {
 	afterEach(() => {
 		jest.useRealTimers();
 		jest.restoreAllMocks();
+	});
+
+	describe('Fund from savings during phase 1', () => {
+		it('caps a release at the full reservation, seeded history included', () => {
+			// 100.00 reserved this period is in `transactions`; an older 500.00
+			// lives in the phase-1 seed.
+			setupStoreForTest({
+				entities: [
+					mockFromEntity,
+					mockToEntity,
+					{ ...mockToEntity, id: 'saving-1', type: 'saving', name: 'Vacation' },
+				],
+				transactions: [
+					createMockTransaction({
+						id: 'tx-reserve-now',
+						from_entity_id: 'account-1',
+						to_entity_id: 'saving-1',
+						amount_minor: 10000,
+					}),
+				],
+			});
+			setPhase1Seed([
+				{ from_entity_id: 'account-1', to_entity_id: 'saving-1', total_minor: 50000 },
+			]);
+
+			const { getByTestId, getByText, getByDisplayValue } = render(
+				<TransactionModal
+					visible={true}
+					fromEntity={mockFromEntity}
+					toEntity={mockToEntity}
+					onClose={mockOnClose}
+				/>
+			);
+
+			fireEvent.changeText(getByTestId('transaction-amount-input'), '1000');
+			fireEvent.press(getByText('Vacation'));
+
+			expect(getByDisplayValue('600')).toBeTruthy();
+		});
 	});
 
 	describe('Rendering', () => {

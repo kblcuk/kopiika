@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useRouter } from 'expo-router';
 
 import { useStore } from '@/src/store';
+import { useAllTimeTransactions, useIsPeriodLoaded } from '@/src/hooks/use-hydrated-history';
 import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
 import { getCurrentPeriod } from '@/src/types';
 import type { EntityWithBalance } from '@/src/types';
@@ -33,13 +34,24 @@ function getPriorPeriods(currentPeriod: string, count: number): string[] {
  * 4-bar sparkline showing monthly actuals oldest→newest (left→right).
  * Only rendered for entities where monthly trends are meaningful (income / category).
  */
-function MiniSparkline({ values, planned }: { values: number[]; planned: number }) {
+function MiniSparkline({
+	values,
+	planned,
+	testID,
+}: {
+	values: number[];
+	planned: number;
+	testID: string;
+}) {
 	if (values.every((v) => v === 0)) return null;
 
 	const max = Math.max(...values, planned > 0 ? planned : 1);
 
 	return (
-		<View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 20, gap: 2 }}>
+		<View
+			testID={testID}
+			style={{ flexDirection: 'row', alignItems: 'flex-end', height: 20, gap: 2 }}
+		>
 			{values.map((val, i) => {
 				const isCurrent = i === values.length - 1;
 				const isOver = planned > 0 && val > planned;
@@ -123,7 +135,11 @@ function SummaryRow({ entity, trendValues, onPress }: SummaryRowProps) {
 							/>
 						</View>
 						{showSparkline && (
-							<MiniSparkline values={trendValues!} planned={entity.planned} />
+							<MiniSparkline
+								values={trendValues!}
+								planned={entity.planned}
+								testID={`summary-trend-${entity.id}`}
+							/>
 						)}
 					</View>
 				</View>
@@ -217,6 +233,10 @@ export default function SummaryScreen() {
 	// Mirrors history.tsx.
 	const deferredPeriod = useDeferredValue(selectedPeriod);
 	const isStale = deferredPeriod !== selectedPeriod;
+	const priorPeriods = useMemo(() => getPriorPeriods(deferredPeriod, 3), [deferredPeriod]);
+	const isPeriodLoaded = useIsPeriodLoaded(deferredPeriod);
+	// The trend months are contiguous, so the oldest one decides.
+	const areTrendsLoaded = useIsPeriodLoaded(priorPeriods[0]!);
 
 	const { entities, plans, transactions, appCurrency } = useStore(
 		useShallow((state) => ({
@@ -247,12 +267,21 @@ export default function SummaryScreen() {
 		[entities, plans, transactions, deferredPeriod]
 	);
 
+	// Savings balances are all-time, so they read the seed for the history
+	// phase 1 has not loaded yet.
+	const allTimeTransactions = useAllTimeTransactions();
 	const savings = useMemo(
 		() =>
 			[
-				...getEntitiesWithBalance(entities, plans, transactions, deferredPeriod, 'saving'),
+				...getEntitiesWithBalance(
+					entities,
+					plans,
+					allTimeTransactions,
+					deferredPeriod,
+					'saving'
+				),
 			].sort((a, b) => b.actual - a.actual || a.row - b.row || a.position - b.position),
-		[entities, plans, transactions, deferredPeriod]
+		[entities, plans, allTimeTransactions, deferredPeriod]
 	);
 
 	const categoryChartSlices = useMemo(() => {
@@ -270,7 +299,7 @@ export default function SummaryScreen() {
 	// Each `getEntitiesWithBalance` call is a single pass over
 	// transactions, so these 4 calls are cheap; no combined-map optimization needed.
 	const trendActuals = useMemo(() => {
-		const priorPeriods = getPriorPeriods(deferredPeriod, 3);
+		if (!areTrendsLoaded) return undefined;
 		const allPeriods = [...priorPeriods, deferredPeriod];
 		return allPeriods.map((period) => {
 			const cats = getEntitiesWithBalance(entities, plans, transactions, period, 'category');
@@ -278,7 +307,7 @@ export default function SummaryScreen() {
 			for (const e of cats) map.set(e.id, e.actual);
 			return map;
 		});
-	}, [entities, plans, transactions, deferredPeriod]);
+	}, [entities, plans, transactions, priorPeriods, deferredPeriod, areTrendsLoaded]);
 
 	return (
 		<SafeAreaView className="flex-1 bg-paper-50" edges={['top']}>
@@ -293,7 +322,11 @@ export default function SummaryScreen() {
 			{/* Content */}
 			<View className="flex-1">
 				<ScrollView className="flex-1" style={isStale ? { opacity: 0.6 } : undefined}>
-					{categories.length === 0 && savings.length === 0 ? (
+					{!isPeriodLoaded ? (
+						<View className="items-center px-5 py-16" testID="summary-loading">
+							<ActivityIndicator size="small" color={colors.ink.muted} />
+						</View>
+					) : categories.length === 0 && savings.length === 0 ? (
 						<View className="flex-1 items-center justify-center px-5 py-16">
 							<Text className="font-sans text-base text-ink-muted">
 								No data this period

@@ -3,6 +3,13 @@ import { render, waitFor, act, fireEvent } from '@testing-library/react-native';
 import SummaryScreen from '../summary';
 import { useStore } from '@/src/store';
 import { consumePendingHistoryFilter } from '@/src/utils/history-nav-signal';
+import {
+	createMockEntity,
+	createMockTransaction,
+	setPhase1Seed,
+	setupStoreForTest,
+} from '@/src/test-utils-component';
+import { getCurrentPeriod, getPeriodRange } from '@/src/types';
 import type { Entity, Plan, Transaction } from '@/src/types';
 
 const mockPush = jest.fn();
@@ -18,8 +25,16 @@ jest.mock('react-native-safe-area-context', () => ({
 	SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+const currentPeriod = getCurrentPeriod();
+const periodStart = getPeriodRange(currentPeriod).start;
+const mockPriorPeriod = getCurrentPeriod(periodStart - 1);
+
+// Pressing the picker steps back one month.
 jest.mock('@/src/components/period-picker', () => ({
-	PeriodPicker: () => null,
+	PeriodPicker: ({ onChange }: { onChange: (period: string) => void }) => {
+		const { Text } = jest.requireActual('react-native');
+		return <Text testID="period-picker-prev" onPress={() => onChange(mockPriorPeriod)} />;
+	},
 }));
 
 jest.mock('@/src/components/progress-bar', () => ({
@@ -415,5 +430,104 @@ describe('SummaryScreen', () => {
 			expect(getByText('105,000')).toBeTruthy();
 			expect(getByText(/50,000/)).toBeTruthy();
 		});
+	});
+});
+
+describe('SummaryScreen before phase-2 hydration finishes', () => {
+	const lastMonth = periodStart - 10 * 24 * 60 * 60 * 1000;
+	const thisPeriodRows = [
+		createMockTransaction({
+			id: 'tx-reserve-now',
+			from_entity_id: 'account-1',
+			to_entity_id: 'saving-1',
+			amount_minor: 10000,
+			timestamp: periodStart,
+		}),
+		createMockTransaction({
+			id: 'tx-spend-now',
+			from_entity_id: 'account-1',
+			to_entity_id: 'category-1',
+			amount_minor: 2000,
+			timestamp: periodStart,
+		}),
+	];
+	// Confirmed and before the current period: phase 1 folds these into the seed.
+	const olderRows = [
+		createMockTransaction({
+			id: 'tx-reserve-old',
+			from_entity_id: 'account-1',
+			to_entity_id: 'saving-1',
+			amount_minor: 50000,
+			timestamp: lastMonth,
+		}),
+		createMockTransaction({
+			id: 'tx-spend-old',
+			from_entity_id: 'account-1',
+			to_entity_id: 'category-1',
+			amount_minor: 7000,
+			timestamp: lastMonth,
+		}),
+	];
+
+	beforeEach(() => {
+		setupStoreForTest({
+			entities: [
+				createMockEntity({ id: 'account-1', type: 'account', name: 'Checking' }),
+				createMockEntity({ id: 'saving-1', type: 'saving', name: 'Vacation' }),
+				createMockEntity({ id: 'category-1', type: 'category', name: 'Groceries' }),
+			],
+			transactions: thisPeriodRows,
+			currentPeriod,
+		});
+		setPhase1Seed([
+			{ from_entity_id: 'account-1', to_entity_id: 'saving-1', total_minor: 50000 },
+			{ from_entity_id: 'account-1', to_entity_id: 'category-1', total_minor: 7000 },
+		]);
+	});
+
+	function finishPhase2() {
+		act(() => {
+			useStore.setState({
+				transactions: [...thisPeriodRows, ...olderRows],
+				balanceSeed: [],
+				isFullyHydrated: true,
+			});
+		});
+	}
+
+	it('shows the all-time savings balance, older reservations included', () => {
+		const { getByText, queryByText } = render(<SummaryScreen />);
+
+		expect(getByText('600.00')).toBeTruthy();
+		expect(queryByText('100.00')).toBeNull();
+
+		finishPhase2();
+		expect(getByText('600.00')).toBeTruthy();
+	});
+
+	it('holds a prior period behind a loading state until its rows are loaded', () => {
+		const { getByTestId, queryByTestId, queryByText, queryAllByText } = render(
+			<SummaryScreen />
+		);
+
+		fireEvent.press(getByTestId('period-picker-prev'));
+		expect(getByTestId('summary-loading')).toBeTruthy();
+		expect(queryByText('No data this period')).toBeNull();
+		expect(queryByText('Groceries')).toBeNull();
+
+		finishPhase2();
+		expect(queryByTestId('summary-loading')).toBeNull();
+		expect(queryAllByText('70.00').length).toBeGreaterThan(0);
+	});
+
+	it('hides the trend sparklines until the prior months are loaded', () => {
+		const { queryByTestId, getAllByText } = render(<SummaryScreen />);
+
+		// The current period itself is complete in phase 1.
+		expect(getAllByText('20.00').length).toBeGreaterThan(0);
+		expect(queryByTestId('summary-trend-category-1')).toBeNull();
+
+		finishPhase2();
+		expect(queryByTestId('summary-trend-category-1')).toBeTruthy();
 	});
 });

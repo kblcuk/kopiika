@@ -16,6 +16,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Search, X, CheckCheck, Upload } from 'lucide-react-native';
 
 import { useStore } from '@/src/store';
+import { useAllTimeTransactions, useIsPeriodLoaded } from '@/src/hooks/use-hydrated-history';
 import { getCurrentPeriod, getPeriodRange } from '@/src/types';
 import type { Transaction, EntityWithBalance, MarketValueSnapshot } from '@/src/types';
 import { PeriodPicker } from '@/src/components/period-picker';
@@ -176,11 +177,20 @@ export default function HistoryScreen() {
 	);
 
 	const isStale = deferredPeriod !== selectedPeriod || deferredSearch !== searchQuery;
+	const isPeriodLoaded = useIsPeriodLoaded(deferredPeriod);
+	const allTimeTransactions = useAllTimeTransactions();
 
 	// Single memo for both past and upcoming — one Date.now() call ensures a
 	// transaction at the boundary can never fall between two different "now"
 	// snapshots and disappear from both lists.
 	const { filteredTransactions, upcomingTransactions, unconfirmedTransactions } = useMemo(() => {
+		if (!isPeriodLoaded) {
+			return {
+				filteredTransactions: [],
+				upcomingTransactions: [],
+				unconfirmedTransactions: [],
+			};
+		}
 		const { start, end } = getPeriodRange(deferredPeriod);
 		const now = Date.now();
 		const query = deferredSearch.trim().toLowerCase();
@@ -248,7 +258,14 @@ export default function HistoryScreen() {
 			upcomingTransactions: upcoming,
 			unconfirmedTransactions: unconfirmed,
 		};
-	}, [transactions, deferredPeriod, selectedEntityId, deferredSearch, recurrenceTemplates]);
+	}, [
+		transactions,
+		deferredPeriod,
+		isPeriodLoaded,
+		selectedEntityId,
+		deferredSearch,
+		recurrenceTemplates,
+	]);
 
 	const sections = useMemo(() => {
 		const pastSections = groupTransactionsByDay(filteredTransactions);
@@ -276,7 +293,7 @@ export default function HistoryScreen() {
 	sectionsRef.current = sections;
 
 	useEffect(() => {
-		const inputKey = `${deferredPeriod}|${selectedEntityId ?? ''}|${deferredSearch}`;
+		const inputKey = `${deferredPeriod}|${isPeriodLoaded}|${selectedEntityId ?? ''}|${deferredSearch}`;
 		if (lastScrollInputKey.current === inputKey) return;
 		lastScrollInputKey.current = inputKey;
 
@@ -289,7 +306,7 @@ export default function HistoryScreen() {
 			viewPosition: 0,
 			animated: false,
 		});
-	}, [sections, deferredPeriod, selectedEntityId, deferredSearch]);
+	}, [sections, deferredPeriod, isPeriodLoaded, selectedEntityId, deferredSearch]);
 
 	// VirtualizedList can fail to resolve a target offset when items haven't
 	// been measured yet; retrying after a tick lets layout catch up. Reads
@@ -613,10 +630,13 @@ export default function HistoryScreen() {
 
 			{/* Period totals */}
 			<View className="flex-row items-center justify-between border-b border-paper-300 bg-paper-100 px-5 py-2">
-				<Text className="font-sans text-xs text-ink-muted">
-					{periodTotals.count} {periodTotals.count === 1 ? 'transaction' : 'transactions'}
-				</Text>
-				{periodTotals.inflow !== null && (
+				{isPeriodLoaded && (
+					<Text className="font-sans text-xs text-ink-muted">
+						{periodTotals.count}{' '}
+						{periodTotals.count === 1 ? 'transaction' : 'transactions'}
+					</Text>
+				)}
+				{isPeriodLoaded && periodTotals.inflow !== null && (
 					<View className="flex-row gap-4">
 						<Text className="font-sans text-xs text-ink-muted">
 							In:{' '}
@@ -686,14 +706,20 @@ export default function HistoryScreen() {
 							<ReservationSummary
 								selectedEntity={selectedEntity}
 								entities={entities}
-								transactions={transactions}
+								transactions={allTimeTransactions}
 							/>
 						</>
 					}
 					ListFooterComponent={sections.length > 0 ? renderSnapshotList : undefined}
 					ListEmptyComponent={
 						<View className="flex-1 px-5 py-16">
-							{!isInvestmentSelected ? (
+							{!isPeriodLoaded ? (
+								<ActivityIndicator
+									size="small"
+									color={colors.ink.muted}
+									testID="history-loading"
+								/>
+							) : !isInvestmentSelected ? (
 								<Text className="text-center font-sans text-base text-ink-muted">
 									{deferredSearch.trim()
 										? 'No matching transactions'
