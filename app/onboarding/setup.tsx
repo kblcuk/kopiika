@@ -61,13 +61,11 @@ export default function SetupScreen() {
 		});
 	};
 
-	// Persist the pick immediately for two reasons: EntityCreateModal (staged
-	// customs) reads `appCurrency` from the store, not from this screen's local
-	// state, so a staged custom would be built in the stale currency otherwise;
-	// and writing the pref means a skip still keeps the choice. There is
-	// nothing to relabel yet — no entity exists until Continue, which is also
-	// why setting the store value directly is safe here: no row can disagree
-	// with it.
+	// Write the store immediately: EntityCreateModal (staged customs) reads
+	// `appCurrency` from the store, not from this screen's state, so a staged
+	// custom would otherwise be built in the stale currency. Bypassing
+	// setAppCurrency here is safe because no user entity exists yet, and
+	// finishOnboarding relabels the seeded system row on either exit.
 	const handleCurrencySelect = (code: string) => {
 		setCurrency(code);
 		useStore.setState({ appCurrency: code });
@@ -90,6 +88,16 @@ export default function SetupScreen() {
 		}
 		return map;
 	}, []);
+
+	// Migration 0001 seeds the hidden balance-adjustment entity with a
+	// hardcoded 'EUR', and entity creation never touches it. Only set_all
+	// (no WHERE clause) relabels it, so both exits from this screen must run
+	// it, or a GBP board keeps one EUR row.
+	const finishOnboarding = async () => {
+		await useStore.getState().setAppCurrency(currency);
+		await setHasCompletedOnboarding(true);
+		router.replace('/(tabs)');
+	};
 
 	const handleContinue = async () => {
 		try {
@@ -147,18 +155,7 @@ export default function SetupScreen() {
 
 			for (const entity of [...presetEntities, ...customEntities]) await addEntity(entity);
 			for (const plan of [...presetPlans, ...customPlans]) await setPlan(plan);
-
-			// The entities above were already written in the chosen currency, but
-			// the balance-adjustment system entity was NOT: migration
-			// 0001_add-balance-adjustment.sql seeds it with a hardcoded 'EUR'.
-			// It sorts first in getAllEntities (type 'account', position -1), and
-			// while resolveAppCurrency excludes it, leaving one EUR row on a GBP
-			// board is a latent inconsistency. set_all has no WHERE clause, so
-			// this fixes it — and on a board this small it costs nothing.
-			await useStore.getState().setAppCurrency(currency);
-
-			await setHasCompletedOnboarding(true);
-			router.replace('/(tabs)');
+			await finishOnboarding();
 		} catch (error) {
 			console.error('Failed to complete setup:', error);
 			Alert.alert('Setup failed', 'Could not save your selections. Please try again.');
@@ -167,8 +164,7 @@ export default function SetupScreen() {
 
 	const handleSkip = async () => {
 		try {
-			await setHasCompletedOnboarding(true);
-			router.replace('/(tabs)');
+			await finishOnboarding();
 		} catch (error) {
 			console.error('Failed to skip setup:', error);
 			Alert.alert('Could not continue', 'Please try again.');

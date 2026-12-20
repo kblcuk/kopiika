@@ -140,6 +140,19 @@ describe('Onboarding setup screen', () => {
 		});
 	});
 
+	it('Skip relabels the seeded balance-adjustment row to the picked currency', async () => {
+		const { getByTestId } = render(<SetupScreen />);
+		fireEvent.press(getByTestId(TestIDs.onboarding.setupCurrencyRow));
+		fireEvent.press(getByTestId(TestIDs.currencyPicker.option('GBP')));
+
+		await act(async () => {
+			fireEvent.press(getByTestId(TestIDs.onboarding.setupSkipLink));
+		});
+
+		await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)'));
+		expect(mockSetAppCurrency).toHaveBeenCalledWith('GBP');
+	});
+
 	it('+ Custom opens the modal with the matching entity type', () => {
 		const { getByTestId } = render(<SetupScreen />);
 		fireEvent.press(getByTestId('onboarding-setup-custom-category'));
