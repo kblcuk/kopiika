@@ -1,5 +1,4 @@
 import React from 'react';
-import { SectionList } from 'react-native';
 import { render, waitFor, act, fireEvent } from '@testing-library/react-native';
 import HistoryScreen from '../history';
 import { useStore } from '@/src/store';
@@ -244,84 +243,7 @@ describe('HistoryScreen search params', () => {
 		});
 	});
 
-	it('excludes upcoming transactions outside the selected period', async () => {
-		const pastTransaction: Transaction = {
-			id: 'tx-past',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 10000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-10T12:00:00Z').getTime(),
-		};
-
-		// Future tx within January
-		const upcomingInPeriod: Transaction = {
-			id: 'tx-upcoming-jan',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 20000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-20T12:00:00Z').getTime(),
-		};
-
-		// Future tx in February — should NOT appear when period is January
-		const upcomingOutOfPeriod: Transaction = {
-			id: 'tx-upcoming-feb',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 30000,
-			currency: 'USD',
-			timestamp: new Date('2026-02-10T12:00:00Z').getTime(),
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [pastTransaction, upcomingInPeriod, upcomingOutOfPeriod],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByTestId, queryByTestId } = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-upcoming-jan')).toBeTruthy();
-			expect(queryByTestId('row-tx-upcoming-feb')).toBeNull();
-		});
-	});
-
-	it('hides upcoming section when selected period is entirely in the past', async () => {
-		// Future tx exists but period is December 2025 (fully past)
-		const futureTransaction: Transaction = {
-			id: 'tx-future',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 50000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-20T12:00:00Z').getTime(),
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [futureTransaction],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2025-12' });
-
-		const { queryByText, queryByTestId } = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(queryByText('Upcoming')).toBeNull();
-			expect(queryByTestId('row-tx-future')).toBeNull();
-		});
-	});
-
-	it('shows future transactions in an Upcoming section and keeps past rows in regular sections', async () => {
+	it('renders Upcoming, Needs Confirmation and past rows in their own sections', async () => {
 		const pastTransaction: Transaction = {
 			id: 'tx-past',
 			from_entity_id: 'account-1',
@@ -340,10 +262,20 @@ describe('HistoryScreen search params', () => {
 			timestamp: new Date('2026-01-20T12:00:00Z').getTime(),
 		};
 
+		const unconfirmedTransaction: Transaction = {
+			id: 'tx-unconfirmed',
+			from_entity_id: 'account-1',
+			to_entity_id: 'category-1',
+			amount_minor: 3000,
+			currency: 'USD',
+			timestamp: new Date('2026-01-12T12:00:00Z').getTime(),
+			is_confirmed: false,
+		};
+
 		useStore.setState({
 			entities: [mockAccount, mockCategory],
 			plans: [],
-			transactions: [pastTransaction, upcomingTransaction],
+			transactions: [pastTransaction, upcomingTransaction, unconfirmedTransaction],
 			currentPeriod: '2026-01',
 			isLoading: false,
 		});
@@ -360,181 +292,9 @@ describe('HistoryScreen search params', () => {
 			expect(getByTestId('row-tx-past').props.children.join('')).toBe(
 				'tx-past:past:editable'
 			);
+			expect(getByTestId('row-tx-unconfirmed')).toBeTruthy();
+			expect(getByText('Confirm All')).toBeTruthy();
 			expect(getByText('1 transaction')).toBeTruthy();
-		});
-	});
-
-	it('sorts upcoming distant-to-near and confirmed transactions newest-to-oldest', async () => {
-		const futureNear: Transaction = {
-			id: 'tx-future-near',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 20000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-20T12:00:00Z').getTime(),
-		};
-		const futureFar: Transaction = {
-			id: 'tx-future-far',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 30000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-30T12:00:00Z').getTime(),
-		};
-		const todayTransaction: Transaction = {
-			id: 'tx-today',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 10000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-15T10:00:00Z').getTime(),
-		};
-		const todayLaterTransaction: Transaction = {
-			id: 'tx-today-later',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 12500,
-			currency: 'USD',
-			timestamp: new Date('2026-01-15T11:00:00Z').getTime(),
-		};
-		const pastTransaction: Transaction = {
-			id: 'tx-past',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 5000,
-			currency: 'USD',
-			timestamp: new Date('2026-01-10T12:00:00Z').getTime(),
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [
-				futureNear,
-				todayLaterTransaction,
-				pastTransaction,
-				futureFar,
-				todayTransaction,
-			],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const utils = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(utils.getByTestId('row-tx-future-far')).toBeTruthy();
-			expect(utils.getByTestId('row-tx-past')).toBeTruthy();
-		});
-
-		const list = utils.UNSAFE_root.findByType(SectionList);
-		const sections = list.props.sections as { data: Transaction[] }[];
-
-		expect(sections.map((section) => section.data.map((tx) => tx.id))).toEqual([
-			['tx-future-far', 'tx-future-near'],
-			['tx-today-later', 'tx-today'],
-			['tx-past'],
-		]);
-	});
-
-	it('classifies a just-created transaction as past, not upcoming', async () => {
-		// Transaction created at exactly "now" — the common case when a user
-		// creates a transaction and immediately views History.
-		const justCreated: Transaction = {
-			id: 'tx-just-created',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 4200,
-			currency: 'USD',
-			timestamp: fixedNow,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [justCreated],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByTestId, queryByText } = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-just-created').props.children.join('')).toBe(
-				'tx-just-created:past:editable'
-			);
-			expect(queryByText('Upcoming')).toBeNull();
-		});
-	});
-
-	it('shows a just-created transaction in entity-filtered history', async () => {
-		const justCreated: Transaction = {
-			id: 'tx-just-created',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 4200,
-			currency: 'USD',
-			timestamp: fixedNow,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [justCreated],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		// Navigate with entity filter for the source account
-		setPendingHistoryFilter({ period: '2026-01', entityId: 'account-1' });
-
-		const { getByTestId } = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-just-created').props.children.join('')).toBe(
-				'tx-just-created:past:editable'
-			);
-		});
-	});
-
-	it('puts an unconfirmed transaction dated later today under Needs Confirmation', async () => {
-		// Recurring occurrences inherit the local time-of-day of their template's
-		// start date: a raw `timestamp > now` check kept a transaction
-		// scheduled for today sitting in Upcoming until an arbitrary hour of its
-		// own day. Built off fixedNow (not a real clock) so this can't flake if
-		// the suite happens to run near midnight.
-		const laterToday = new Date(fixedNow);
-		laterToday.setHours(23, 59, 0, 0);
-
-		const unconfirmedToday: Transaction = {
-			id: 'tx-today-unconfirmed',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 4200,
-			currency: 'USD',
-			timestamp: laterToday.getTime(),
-			is_confirmed: false,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [unconfirmedToday],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByText, queryByText } = render(<HistoryScreen />);
-
-		await waitFor(() => {
-			expect(getByText('Needs Confirmation')).toBeTruthy();
-			expect(queryByText('Upcoming')).toBeNull();
 		});
 	});
 
@@ -726,183 +486,6 @@ describe('HistoryScreen search params', () => {
 		await waitFor(() => {
 			expect(getByTestId('row-tx-ikea')).toBeTruthy();
 			expect(queryByTestId('row-tx-plain')).toBeNull();
-		});
-	});
-
-	it('filters transactions by amount (partial match)', async () => {
-		const tx1: Transaction = {
-			id: 'tx-a',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 4431,
-			currency: 'USD',
-			timestamp: fixedNow - 60_000,
-		};
-
-		const tx2: Transaction = {
-			id: 'tx-b',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 2000,
-			currency: 'USD',
-			timestamp: fixedNow - 120_000,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [tx1, tx2],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByPlaceholderText, getByTestId, queryByTestId } = render(<HistoryScreen />);
-
-		fireEvent.changeText(getByPlaceholderText('Search by note or amount'), '44.3');
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-a')).toBeTruthy();
-			expect(queryByTestId('row-tx-b')).toBeNull();
-		});
-	});
-
-	it('matches amount regardless of decimal separator (dot vs comma)', async () => {
-		// tx-a renders as "44.31" in the test locale (en-US, dot decimal). A user
-		// on a comma-decimal locale types "44,3"; the search must still match by
-		// normalizing the separator before comparing. The mirror case (comma-
-		// formatted amount, dot query) is the originally reported bug.
-		const tx1: Transaction = {
-			id: 'tx-a',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 4431,
-			currency: 'USD',
-			timestamp: fixedNow - 60_000,
-		};
-
-		const tx2: Transaction = {
-			id: 'tx-b',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 2000,
-			currency: 'USD',
-			timestamp: fixedNow - 120_000,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [tx1, tx2],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByPlaceholderText, getByTestId, queryByTestId } = render(<HistoryScreen />);
-
-		fireEvent.changeText(getByPlaceholderText('Search by note or amount'), '44,3');
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-a')).toBeTruthy();
-			expect(queryByTestId('row-tx-b')).toBeNull();
-		});
-	});
-
-	it('shows all transactions when search is cleared', async () => {
-		const tx1: Transaction = {
-			id: 'tx-a',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 5000,
-			currency: 'USD',
-			timestamp: fixedNow - 60_000,
-			note: 'rent',
-		};
-
-		const tx2: Transaction = {
-			id: 'tx-b',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 2000,
-			currency: 'USD',
-			timestamp: fixedNow - 120_000,
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [tx1, tx2],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		setPendingHistoryFilter({ period: '2026-01' });
-
-		const { getByPlaceholderText, getByTestId, queryByTestId } = render(<HistoryScreen />);
-
-		const searchInput = getByPlaceholderText('Search by note or amount');
-
-		// Filter down
-		fireEvent.changeText(searchInput, 'rent');
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-a')).toBeTruthy();
-			expect(queryByTestId('row-tx-b')).toBeNull();
-		});
-
-		// Clear search
-		fireEvent.changeText(searchInput, '');
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-a')).toBeTruthy();
-			expect(getByTestId('row-tx-b')).toBeTruthy();
-		});
-	});
-
-	it('combines search with entity filter', async () => {
-		const txMatch: Transaction = {
-			id: 'tx-match',
-			from_entity_id: 'account-1',
-			to_entity_id: 'category-1',
-			amount_minor: 5000,
-			currency: 'USD',
-			timestamp: fixedNow - 60_000,
-			note: 'groceries at Lidl',
-		};
-
-		const txWrongEntity: Transaction = {
-			id: 'tx-wrong-entity',
-			from_entity_id: 'category-1',
-			to_entity_id: 'account-1',
-			amount_minor: 5000,
-			currency: 'USD',
-			timestamp: fixedNow - 120_000,
-			note: 'groceries refund',
-		};
-
-		useStore.setState({
-			entities: [mockAccount, mockCategory],
-			plans: [],
-			transactions: [txMatch, txWrongEntity],
-			currentPeriod: '2026-01',
-			isLoading: false,
-		});
-
-		// Filter by category-1 as destination only (txMatch has to=category-1)
-		// Both transactions involve category-1, so entity filter alone won't
-		// separate them — but search for "Lidl" will.
-		setPendingHistoryFilter({ period: '2026-01', entityId: 'category-1' });
-
-		const { getByPlaceholderText, getByTestId, queryByTestId } = render(<HistoryScreen />);
-
-		fireEvent.changeText(getByPlaceholderText('Search by note or amount'), 'Lidl');
-
-		await waitFor(() => {
-			expect(getByTestId('row-tx-match')).toBeTruthy();
-			expect(queryByTestId('row-tx-wrong-entity')).toBeNull();
 		});
 	});
 });

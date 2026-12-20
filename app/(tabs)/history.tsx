@@ -9,7 +9,7 @@ import { Search, X, CheckCheck, Upload } from 'lucide-react-native';
 
 import { useStore } from '@/src/store';
 import { useAllTimeTransactions, useIsPeriodLoaded } from '@/src/hooks/use-hydrated-history';
-import { getCurrentPeriod, getPeriodRange } from '@/src/types';
+import { getCurrentPeriod } from '@/src/types';
 import type { Transaction, EntityWithBalance, MarketValueSnapshot } from '@/src/types';
 import { PeriodPicker } from '@/src/components/period-picker';
 import { EntityFilter } from '@/src/components/entity-filter';
@@ -17,62 +17,29 @@ import { ReservationSummary } from '@/src/components/reservation-summary';
 import { SnapshotEditorModal } from '@/src/components/snapshot-editor-modal';
 import { TransactionRow } from '@/src/components/transaction-row';
 import { TransactionModal } from '@/src/components/transaction-modal';
-import { amountMatchesSearch, formatAmount } from '@/src/utils/format';
+import { formatAmount } from '@/src/utils/format';
 import { isEntityDeleted } from '@/src/utils/entity-display';
-import { isDue } from '@/src/utils/due';
-import { toCivilDate } from '@/src/utils/recurrence';
-import { deriveVirtualOccurrences } from '@/src/utils/recurrence-derivation';
+import { selectHistory, type TransactionSection } from '@/src/utils/history-selectors';
 import { pickInitialScrollSectionIndex } from '@/src/utils/history-scroll';
 import { consumePendingHistoryFilter } from '@/src/utils/history-nav-signal';
 import { colors } from '@/src/theme/colors';
 import { TestIDs } from '@/e2e/support/test-ids';
 
-interface TransactionSection {
-	title: string;
-	data: Transaction[];
-	isUpcoming?: boolean;
-	isUnconfirmed?: boolean;
-}
-
-function formatDayLabel(timestamp: number): string {
-	const date = new Date(timestamp);
-	const today = new Date();
-	const yesterday = new Date(today);
-	yesterday.setDate(yesterday.getDate() - 1);
-
-	const isToday = date.toDateString() === today.toDateString();
-	const isYesterday = date.toDateString() === yesterday.toDateString();
-
-	if (isToday) return 'Today';
-	if (isYesterday) return 'Yesterday';
-
-	return date.toLocaleDateString(undefined, {
-		weekday: 'short',
-		month: 'short',
-		day: 'numeric',
+function scrollToInitialSection(
+	list: SectionList<Transaction, TransactionSection> | null,
+	sections: TransactionSection[]
+) {
+	const target = pickInitialScrollSectionIndex(sections);
+	if (target <= 0) return;
+	list?.scrollToLocation({
+		sectionIndex: target,
+		itemIndex: 0,
+		viewPosition: 0,
+		animated: false,
 	});
 }
 
-function groupTransactionsByDay(transactions: Transaction[]): TransactionSection[] {
-	const groups: Map<string, Transaction[]> = new Map();
-
-	for (const tx of transactions) {
-		const date = new Date(tx.timestamp);
-		const key = date.toDateString();
-
-		if (!groups.has(key)) {
-			groups.set(key, []);
-		}
-		groups.get(key)!.push(tx);
-	}
-
-	return Array.from(groups.entries())
-		.sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
-		.map(([_, txs]) => ({
-			title: formatDayLabel(txs[0]!.timestamp),
-			data: txs.sort((a, b) => b.timestamp - a.timestamp),
-		}));
-}
+const EMPTY_HISTORY = { sections: [] as TransactionSection[], totals: null };
 
 export default function HistoryScreen() {
 	const router = useRouter();
@@ -122,111 +89,27 @@ export default function HistoryScreen() {
 	const isPeriodLoaded = useIsPeriodLoaded(deferredPeriod);
 	const allTimeTransactions = useAllTimeTransactions();
 
-	// Single memo for both past and upcoming — one Date.now() call ensures a
-	// transaction at the boundary can never fall between two different "now"
-	// snapshots and disappear from both lists.
-	const { filteredTransactions, upcomingTransactions, unconfirmedTransactions } = useMemo(() => {
-		if (!isPeriodLoaded) {
-			return {
-				filteredTransactions: [],
-				upcomingTransactions: [],
-				unconfirmedTransactions: [],
-			};
-		}
-		const { start, end } = getPeriodRange(deferredPeriod);
-		const now = Date.now();
-		const query = deferredSearch.trim().toLowerCase();
-
-		const exclusionsByTemplate = new Map(
-			recurrenceTemplates.map((t) => [t.id, new Set((t.exclusions ?? []).map(toCivilDate))])
-		);
-		const virtual = deriveVirtualOccurrences(
-			recurrenceTemplates,
-			exclusionsByTemplate,
+	const { sections, totals } = useMemo(
+		() =>
+			isPeriodLoaded
+				? selectHistory({
+						transactions,
+						templates: recurrenceTemplates,
+						period: deferredPeriod,
+						entityId: selectedEntityId,
+						query: deferredSearch,
+						now: Date.now(),
+					})
+				: EMPTY_HISTORY,
+		[
 			transactions,
-			start,
-			end,
-			now
-		);
-		const candidates = [...transactions, ...virtual];
-
-		const filtered: Transaction[] = [];
-		const upcoming: Transaction[] = [];
-		const unconfirmed: Transaction[] = [];
-
-		for (const tx of candidates) {
-			// Entity filter
-			if (
-				selectedEntityId &&
-				tx.from_entity_id !== selectedEntityId &&
-				tx.to_entity_id !== selectedEntityId
-			) {
-				continue;
-			}
-
-			// Period boundary
-			if (tx.timestamp < start || tx.timestamp > end) continue;
-
-			// Search filter — match note (case-insensitive) or amount (partial,
-			// matched against the formatted major-unit string the user sees).
-			// Amount matching is separator-agnostic so dot and comma both work
-			// regardless of the device locale's decimal separator.
-			if (
-				query &&
-				!tx.note?.toLowerCase().includes(query) &&
-				!amountMatchesSearch(formatAmount(tx.amount_minor, tx.currency), query)
-			) {
-				continue;
-			}
-
-			// Three-way split: upcoming / due-but-unconfirmed / confirmed past.
-			// Due-ness is a civil-day comparison, so an occurrence dated
-			// today is confirmable from midnight rather than from its inherited
-			// time-of-day.
-			if (!isDue(tx.timestamp, now)) {
-				upcoming.push(tx);
-			} else if (tx.is_confirmed === false) {
-				unconfirmed.push(tx);
-			} else {
-				filtered.push(tx);
-			}
-		}
-
-		upcoming.sort((a, b) => b.timestamp - a.timestamp);
-		unconfirmed.sort((a, b) => a.timestamp - b.timestamp);
-
-		return {
-			filteredTransactions: filtered,
-			upcomingTransactions: upcoming,
-			unconfirmedTransactions: unconfirmed,
-		};
-	}, [
-		transactions,
-		deferredPeriod,
-		isPeriodLoaded,
-		selectedEntityId,
-		deferredSearch,
-		recurrenceTemplates,
-	]);
-
-	const sections = useMemo(() => {
-		const pastSections = groupTransactionsByDay(filteredTransactions);
-		const upcomingSection: TransactionSection[] =
-			upcomingTransactions.length > 0
-				? [{ title: 'Upcoming', data: upcomingTransactions, isUpcoming: true }]
-				: [];
-		const unconfirmedSection: TransactionSection[] =
-			unconfirmedTransactions.length > 0
-				? [
-						{
-							title: 'Needs Confirmation',
-							data: unconfirmedTransactions,
-							isUnconfirmed: true,
-						},
-					]
-				: [];
-		return [...upcomingSection, ...unconfirmedSection, ...pastSections];
-	}, [filteredTransactions, upcomingTransactions, unconfirmedTransactions]);
+			deferredPeriod,
+			isPeriodLoaded,
+			selectedEntityId,
+			deferredSearch,
+			recurrenceTemplates,
+		]
+	);
 
 	// Kept in a ref so the deferred onScrollToIndexFailed retry below always
 	// reads the current sections, not the (possibly stale) value captured in
@@ -238,16 +121,7 @@ export default function HistoryScreen() {
 		const inputKey = `${deferredPeriod}|${isPeriodLoaded}|${selectedEntityId ?? ''}|${deferredSearch}`;
 		if (lastScrollInputKey.current === inputKey) return;
 		lastScrollInputKey.current = inputKey;
-
-		const target = pickInitialScrollSectionIndex(sections);
-		if (target <= 0) return;
-
-		listRef.current?.scrollToLocation({
-			sectionIndex: target,
-			itemIndex: 0,
-			viewPosition: 0,
-			animated: false,
-		});
+		scrollToInitialSection(listRef.current, sections);
 	}, [sections, deferredPeriod, isPeriodLoaded, selectedEntityId, deferredSearch]);
 
 	// VirtualizedList can fail to resolve a target offset when items haven't
@@ -255,17 +129,7 @@ export default function HistoryScreen() {
 	// from sectionsRef so a retry that fires after the user has navigated
 	// (shrinking sections) doesn't ask for an out-of-range sectionIndex.
 	const handleScrollToIndexFailed = useCallback(() => {
-		setTimeout(() => {
-			const currentSections = sectionsRef.current;
-			const target = pickInitialScrollSectionIndex(currentSections);
-			if (target <= 0) return;
-			listRef.current?.scrollToLocation({
-				sectionIndex: target,
-				itemIndex: 0,
-				viewPosition: 0,
-				animated: false,
-			});
-		}, 100);
+		setTimeout(() => scrollToInitialSection(listRef.current, sectionsRef.current), 100);
 	}, []);
 
 	const entityMap = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
@@ -280,18 +144,6 @@ export default function HistoryScreen() {
 			.filter((s) => s.entity_id === selectedEntityId)
 			.sort((a, b) => b.date - a.date);
 	}, [marketValueSnapshots, selectedEntityId, isInvestmentSelected]);
-
-	const periodTotals = useMemo(() => {
-		const count = filteredTransactions.length;
-		if (!selectedEntityId) return { count, inflow: null, outflow: null };
-		let inflow = 0;
-		let outflow = 0;
-		for (const tx of filteredTransactions) {
-			if (tx.to_entity_id === selectedEntityId) inflow += tx.amount_minor;
-			if (tx.from_entity_id === selectedEntityId) outflow += tx.amount_minor;
-		}
-		return { count, inflow, outflow };
-	}, [filteredTransactions, selectedEntityId]);
 
 	const confirmAllDueTransactions = useStore((state) => state.confirmAllDueTransactions);
 
@@ -394,54 +246,49 @@ export default function HistoryScreen() {
 
 	const keyExtractor = useCallback((tx: Transaction) => tx.id, []);
 
-	const renderSnapshotList = useCallback(() => {
-		if (!isInvestmentSelected) return null;
-		return (
-			<View className="px-5 pb-8 pt-4" testID="market-value-snapshots-section">
-				<Text className="mb-2 font-sans text-sm uppercase tracking-wider text-ink-muted">
-					Market Value Snapshots
-				</Text>
-				{entitySnapshots.length === 0 ? (
-					<View className="rounded-lg bg-paper-100 px-4 py-4">
-						<Text className="font-sans text-sm text-ink-muted">
-							No market value snapshots yet. Add one from the account editor.
-						</Text>
-					</View>
-				) : (
-					<View className="rounded-lg bg-paper-100">
-						{entitySnapshots.map((snapshot, index) => {
-							const snapshotDate = new Date(snapshot.date);
-							const dateStr = snapshotDate.toLocaleDateString(void 0, {
-								year: 'numeric',
-								month: 'short',
-								day: 'numeric',
-							});
-							return (
-								<Pressable
-									key={snapshot.id}
-									onPress={() => setEditingSnapshot(snapshot)}
-									className={`flex-row items-center justify-between px-4 py-3 ${
-										index > 0 ? 'border-t border-paper-300' : ''
-									}`}
-									testID={`market-value-snapshot-row-${snapshot.id}`}
+	const snapshotList = isInvestmentSelected ? (
+		<View className="px-5 pb-8 pt-4" testID="market-value-snapshots-section">
+			<Text className="mb-2 font-sans text-sm uppercase tracking-wider text-ink-muted">
+				Market Value Snapshots
+			</Text>
+			{entitySnapshots.length === 0 ? (
+				<View className="rounded-lg bg-paper-100 px-4 py-4">
+					<Text className="font-sans text-sm text-ink-muted">
+						No market value snapshots yet. Add one from the account editor.
+					</Text>
+				</View>
+			) : (
+				<View className="rounded-lg bg-paper-100">
+					{entitySnapshots.map((snapshot, index) => {
+						const snapshotDate = new Date(snapshot.date);
+						const dateStr = snapshotDate.toLocaleDateString(void 0, {
+							year: 'numeric',
+							month: 'short',
+							day: 'numeric',
+						});
+						return (
+							<Pressable
+								key={snapshot.id}
+								onPress={() => setEditingSnapshot(snapshot)}
+								className={`flex-row items-center justify-between px-4 py-3 ${
+									index > 0 ? 'border-t border-paper-300' : ''
+								}`}
+								testID={`market-value-snapshot-row-${snapshot.id}`}
+							>
+								<Text
+									className="font-sans-semibold text-base text-ink"
+									style={{ fontVariant: ['tabular-nums'] }}
 								>
-									<Text
-										className="font-sans-semibold text-base text-ink"
-										style={{ fontVariant: ['tabular-nums'] }}
-									>
-										{formatAmount(snapshot.amount_minor, snapshot.currency)}
-									</Text>
-									<Text className="font-sans text-sm text-ink-muted">
-										{dateStr}
-									</Text>
-								</Pressable>
-							);
-						})}
-					</View>
-				)}
-			</View>
-		);
-	}, [entitySnapshots, isInvestmentSelected]);
+									{formatAmount(snapshot.amount_minor, snapshot.currency)}
+								</Text>
+								<Text className="font-sans text-sm text-ink-muted">{dateStr}</Text>
+							</Pressable>
+						);
+					})}
+				</View>
+			)}
+		</View>
+	) : undefined;
 
 	return (
 		<SafeAreaView className="flex-1 bg-paper-50" edges={['top']} testID="history-screen">
@@ -479,19 +326,18 @@ export default function HistoryScreen() {
 
 			{/* Period totals */}
 			<View className="flex-row items-center justify-between border-b border-paper-300 bg-paper-100 px-5 py-2">
-				{isPeriodLoaded && (
+				{totals && (
 					<Text className="font-sans text-xs text-ink-muted">
-						{periodTotals.count}{' '}
-						{periodTotals.count === 1 ? 'transaction' : 'transactions'}
+						{totals.count} {totals.count === 1 ? 'transaction' : 'transactions'}
 					</Text>
 				)}
-				{isPeriodLoaded && periodTotals.inflow !== null && (
+				{totals?.flow && (
 					<View className="flex-row gap-4">
 						<Text className="font-sans text-xs text-ink-muted">
 							In:{' '}
 							<Text className="text-positive">
 								{formatAmount(
-									periodTotals.inflow,
+									totals.flow.inflow,
 									selectedEntity?.currency ?? appCurrency
 								)}
 							</Text>
@@ -500,7 +346,7 @@ export default function HistoryScreen() {
 							Out:{' '}
 							<Text className="text-negative">
 								{formatAmount(
-									periodTotals.outflow ?? 0,
+									totals.flow.outflow,
 									selectedEntity?.currency ?? appCurrency
 								)}
 							</Text>
@@ -559,7 +405,7 @@ export default function HistoryScreen() {
 							/>
 						</>
 					}
-					ListFooterComponent={sections.length > 0 ? renderSnapshotList : undefined}
+					ListFooterComponent={sections.length > 0 ? snapshotList : undefined}
 					ListEmptyComponent={
 						<View className="flex-1 px-5 py-16">
 							{!isPeriodLoaded ? (
@@ -575,7 +421,7 @@ export default function HistoryScreen() {
 										: 'No transactions this period'}
 								</Text>
 							) : (
-								renderSnapshotList()
+								snapshotList
 							)}
 						</View>
 					}
