@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.3.43](/codeberg.org/kblcuk/kopiika/compare/v0.3.42...v0.3.43) (2026-12-20)
+
+### New
+
+* An error screen with Try again and Send report replaces blank screens
+
+### Fixed
+
+* Balances no longer show partial figures right after launch
+* Past months in Summary and History show a spinner until their data has loaded
+* CSV import and recurring transactions no longer fail at times
+* Setup now uses the right currency when it loads late
+* The snapshot editor shows the snapshot's own currency beside the amount
+
+### Under the hood
+
+* Internal cleanup and test improvements
+
 ## [0.3.42](/codeberg.org/kblcuk/kopiika/compare/v0.3.41...v0.3.42) (2026-12-19)
 
 ### Fixed
