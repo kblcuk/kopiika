@@ -20,6 +20,6 @@ module.exports = {
 	setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
 	collectCoverageFrom: ['src/components/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/**/__tests__/**'],
 	transformIgnorePatterns: [
-		'node_modules/(?!(expo-sqlite|react-native|react-native-safe-area-context|@react-native|react-native-reanimated|expo|expo-modules-core|@testing-library)/)',
+		'node_modules/(?!(react-native|react-native-safe-area-context|@react-native|react-native-reanimated|expo|expo-[^/]+|@expo/[^/]+|standard-navigation|@testing-library)/)',
 	],
 };
