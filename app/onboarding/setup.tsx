@@ -41,14 +41,13 @@ export default function SetupScreen() {
 
 	const addEntity = useStore((s) => s.addEntity);
 	const setPlan = useStore((s) => s.setPlan);
-	const appCurrency = useStore((s) => s.appCurrency);
+	const currency = useStore((s) => s.appCurrency);
 
 	const [picked, setPicked] = useState<Set<string>>(
 		new Set(PRESET_CHIPS.filter((c) => c.defaultSelected).map(presetKey))
 	);
 	const [customs, setCustoms] = useState<StagedCustom[]>([]);
 	const [customModalType, setCustomModalType] = useState<EntityType | null>(null);
-	const [currency, setCurrency] = useState(appCurrency);
 	const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
 
 	const togglePick = (chip: PresetChip) => {
@@ -61,13 +60,11 @@ export default function SetupScreen() {
 		});
 	};
 
-	// Write the store immediately: EntityCreateModal (staged customs) reads
-	// `appCurrency` from the store, not from this screen's state, so a staged
-	// custom would otherwise be built in the stale currency. Bypassing
-	// setAppCurrency here is safe because no user entity exists yet, and
-	// finishOnboarding relabels the seeded system row on either exit.
+	// The store holds the only copy of the pick: this screen and
+	// EntityCreateModal (staged customs) both read `appCurrency` from it.
+	// Bypassing setAppCurrency here is safe because no user entity exists yet,
+	// and finishOnboarding relabels the seeded system row on either exit.
 	const handleCurrencySelect = (code: string) => {
-		setCurrency(code);
 		useStore.setState({ appCurrency: code });
 		void setDefaultCurrency(code);
 	};

@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
+import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
 import SetupScreen from '../setup';
 import { PRESET_CHIPS, presetKey } from '@/src/onboarding/presets';
@@ -22,7 +23,6 @@ jest.mock('react-native-safe-area-context', () => ({
 const mockAddEntity = jest.fn(async (_entity: Entity) => {});
 const mockSetPlan = jest.fn(async (_plan: Plan) => {});
 const mockSetAppCurrency = jest.fn(async (_code: string) => {});
-let mockAppCurrency = 'EUR';
 
 type SetupStoreSlice = {
 	addEntity: typeof mockAddEntity;
@@ -31,23 +31,25 @@ type SetupStoreSlice = {
 	setAppCurrency: typeof mockSetAppCurrency;
 };
 
-function mockGetState(): SetupStoreSlice {
-	return {
+// A real zustand store, so a setState re-renders the screen the way the app
+// store does. Built on first use: jest.mock hoists the module import above
+// the jest.fn declarations it reads.
+let mockStore: UseBoundStore<StoreApi<SetupStoreSlice>> | undefined;
+function getMockStore() {
+	mockStore ??= create<SetupStoreSlice>(() => ({
 		addEntity: mockAddEntity,
 		setPlan: mockSetPlan,
-		appCurrency: mockAppCurrency,
+		appCurrency: 'EUR',
 		setAppCurrency: mockSetAppCurrency,
-	};
+	}));
+	return mockStore;
 }
 
-function mockUseStore<T>(selector?: (s: SetupStoreSlice) => T): T {
-	const state = mockGetState();
-	return selector ? selector(state) : (state as unknown as T);
+function mockUseStore<T>(selector: (s: SetupStoreSlice) => T): T {
+	return getMockStore()(selector);
 }
-mockUseStore.getState = mockGetState;
-mockUseStore.setState = (partial: Partial<SetupStoreSlice>) => {
-	if (partial.appCurrency !== undefined) mockAppCurrency = partial.appCurrency;
-};
+mockUseStore.getState = () => getMockStore().getState();
+mockUseStore.setState = (partial: Partial<SetupStoreSlice>) => getMockStore().setState(partial);
 
 jest.mock('@/src/store', () => ({
 	useStore: mockUseStore,
@@ -79,7 +81,7 @@ describe('Onboarding setup screen', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		modalProps = null;
-		mockAppCurrency = 'EUR';
+		mockUseStore.setState({ appCurrency: 'EUR' });
 	});
 
 	it('default-selects chips with defaultSelected=true', () => {
@@ -102,6 +104,14 @@ describe('Onboarding setup screen', () => {
 		// screen's local state — a staged custom entity would be built in the
 		// stale currency if this write were dropped.
 		expect(mockUseStore.getState().appCurrency).toBe('GBP');
+	});
+
+	it('shows a store currency that resolves after the screen mounted', () => {
+		const { getByTestId } = render(<SetupScreen />);
+
+		act(() => mockUseStore.setState({ appCurrency: 'GBP' }));
+
+		expect(getByTestId(TestIDs.onboarding.setupCurrencyRow)).toHaveTextContent(/GBP/);
 	});
 
 	it('Continue writes selected chips + completion flag, then replaces to /(tabs)', async () => {
