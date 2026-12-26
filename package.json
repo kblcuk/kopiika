@@ -107,7 +107,7 @@
 		"jest": "~30.5.2",
 		"jest-expo": "~58.0.16",
 		"knip": "^6.13.1",
-		"oxfmt": "^0.83.0",
+		"oxfmt": "^0.84.0",
 		"oxlint": "^1.71.0",
 		"oxlint-tsgolint": "^7.0.0",
 		"react-test-renderer": "19.3.0",
