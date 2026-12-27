@@ -3,6 +3,7 @@ import type { Transaction } from '@/src/types';
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import { getDrizzleDb } from './drizzle-client';
 import { recurrenceTemplates, transactions } from './drizzle-schema';
+import { toRecurrenceTemplateRow } from './row-builders';
 
 /**
  * Update-input shape. Forbidding `id`, `created_at`, and `updated_at` at
@@ -46,21 +47,7 @@ export async function createRecurrenceTemplate(
 	const db = await getDrizzleDb();
 	const [row] = await db
 		.insert(recurrenceTemplates)
-		.values({
-			id: template.id,
-			from_entity_id: template.from_entity_id,
-			to_entity_id: template.to_entity_id,
-			amount_minor: template.amount_minor,
-			currency: template.currency,
-			note: template.note ?? null,
-			rule: template.rule,
-			start_date: template.start_date,
-			end_date: template.end_date ?? null,
-			end_count: template.end_count ?? null,
-			is_deleted: template.is_deleted ?? false,
-			created_at: template.created_at,
-			updated_at: template.updated_at ?? template.created_at,
-		})
+		.values(toRecurrenceTemplateRow(template))
 		.returning();
 	return row!;
 }

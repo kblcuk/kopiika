@@ -2,6 +2,7 @@ import { eq, max, and, ne } from 'drizzle-orm';
 import type { Entity, EntityType } from '@/src/types';
 import { getDrizzleDb, type DrizzleTx } from './drizzle-client';
 import { entities, marketValueSnapshots, plans } from './drizzle-schema';
+import { toEntityRow } from './row-builders';
 
 export async function getAllEntities(): Promise<Entity[]> {
 	const db = await getDrizzleDb();
@@ -30,26 +31,7 @@ export async function getEntityById(id: string): Promise<Entity | null> {
  */
 export async function createEntity(entity: Entity): Promise<Entity> {
 	const db = await getDrizzleDb();
-	const now = Date.now();
-	const [row] = await db
-		.insert(entities)
-		.values({
-			id: entity.id,
-			type: entity.type,
-			name: entity.name,
-			currency: entity.currency,
-			icon: entity.icon ?? null,
-			color: entity.color ?? null,
-			row: entity.row,
-			position: entity.position,
-			include_in_total: entity.include_in_total ?? true,
-			is_deleted: entity.is_deleted ?? false,
-			is_default: entity.is_default ?? false,
-			is_investment: entity.is_investment ?? false,
-			created_at: entity.created_at ?? now,
-			updated_at: entity.updated_at ?? now,
-		})
-		.returning();
+	const [row] = await db.insert(entities).values(toEntityRow(entity, Date.now())).returning();
 	return row!;
 }
 

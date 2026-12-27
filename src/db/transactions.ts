@@ -17,6 +17,7 @@ import {
 import type { BalanceSeedGroup, Transaction } from '@/src/types';
 import { getDrizzleDb, type DrizzleTx } from './drizzle-client';
 import { transactions, recurrenceTemplates, recurrenceExclusions } from './drizzle-schema';
+import { toTransactionRow } from './row-builders';
 
 /**
  * Shape used by `update*` helpers. Forbidding `id`, `created_at`, and
@@ -253,26 +254,23 @@ export async function getReservationNet(accountId: string, savingId: string): Pr
 	return Math.max(0, Number(row?.net ?? 0));
 }
 
+/** Returns the persisted rows, including stamped timestamps. */
+function insertTransactions(
+	tx: DrizzleTx,
+	txns: readonly Transaction[],
+	now: number
+): Transaction[] {
+	// The built row holds every column, so it is what got persisted. RETURNING
+	// would read each one back, which slows a large import on the JS thread.
+	return txns.map((txn) => {
+		const row = toTransactionRow(txn, now);
+		tx.insert(transactions).values(row).run();
+		return row;
+	});
+}
+
 export async function createTransaction(transaction: Transaction): Promise<Transaction> {
-	const db = await getDrizzleDb();
-	const now = Date.now();
-	const [row] = await db
-		.insert(transactions)
-		.values({
-			id: transaction.id,
-			from_entity_id: transaction.from_entity_id,
-			to_entity_id: transaction.to_entity_id,
-			amount_minor: transaction.amount_minor,
-			currency: transaction.currency,
-			timestamp: transaction.timestamp,
-			note: transaction.note ?? null,
-			series_id: transaction.series_id ?? null,
-			split_id: transaction.split_id ?? null,
-			is_confirmed: transaction.is_confirmed ?? true,
-			created_at: transaction.created_at ?? now,
-			updated_at: transaction.updated_at ?? now,
-		})
-		.returning();
+	const [row] = await createTransactionBatch([transaction]);
 	return row!;
 }
 
@@ -447,33 +445,7 @@ export async function updateTransactionsBySeriesFuture(
 export async function createTransactionBatch(txns: Transaction[]): Promise<Transaction[]> {
 	if (txns.length === 0) return [];
 	const db = await getDrizzleDb();
-	const now = Date.now();
-	return db.transaction((tx) => {
-		const rows: Transaction[] = [];
-		for (const txn of txns) {
-			const [row] = tx
-				.insert(transactions)
-				.values({
-					id: txn.id,
-					from_entity_id: txn.from_entity_id,
-					to_entity_id: txn.to_entity_id,
-					amount_minor: txn.amount_minor,
-					currency: txn.currency,
-					timestamp: txn.timestamp,
-					note: txn.note ?? null,
-					series_id: txn.series_id ?? null,
-					split_id: txn.split_id ?? null,
-					is_confirmed: txn.is_confirmed ?? true,
-					notification_id: txn.notification_id ?? null,
-					created_at: txn.created_at ?? now,
-					updated_at: txn.updated_at ?? now,
-				})
-				.returning()
-				.all();
-			if (row) rows.push(row);
-		}
-		return rows;
-	});
+	return db.transaction((tx) => insertTransactions(tx, txns, Date.now()));
 }
 
 export async function confirmTransaction(id: string): Promise<Transaction | null> {
@@ -540,7 +512,6 @@ export async function replaceTransactionAtomic(
 	options?: { seriesExclusion?: { templateId: string; timestamp: number } }
 ): Promise<Transaction[]> {
 	const db = await getDrizzleDb();
-	const now = Date.now();
 	return db.transaction((tx) => {
 		tx.delete(transactions).where(eq(transactions.id, idToDelete)).run();
 
@@ -566,29 +537,6 @@ export async function replaceTransactionAtomic(
 			}
 		}
 
-		const inserted: Transaction[] = [];
-		for (const txn of txns) {
-			const [row] = tx
-				.insert(transactions)
-				.values({
-					id: txn.id,
-					from_entity_id: txn.from_entity_id,
-					to_entity_id: txn.to_entity_id,
-					amount_minor: txn.amount_minor,
-					currency: txn.currency,
-					timestamp: txn.timestamp,
-					note: txn.note ?? null,
-					series_id: txn.series_id ?? null,
-					split_id: txn.split_id ?? null,
-					is_confirmed: txn.is_confirmed ?? true,
-					notification_id: txn.notification_id ?? null,
-					created_at: txn.created_at ?? now,
-					updated_at: txn.updated_at ?? now,
-				})
-				.returning()
-				.all();
-			if (row) inserted.push(row);
-		}
-		return inserted;
+		return insertTransactions(tx, txns, Date.now());
 	});
 }
