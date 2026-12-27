@@ -198,9 +198,8 @@ describe('Store Data Integrity', () => {
 				[income, account, saving1, saving2],
 				[],
 				txns,
-				'2026-01',
-				'account'
-			);
+				'2026-01'
+			).account;
 
 			// actual = 5000 - 500 - 300 = 4200
 			expect(accountEntities[0]!.actual).toBe(420000);
@@ -212,9 +211,8 @@ describe('Store Data Integrity', () => {
 				[income, account, saving1, saving2],
 				[],
 				txns,
-				'2026-01',
-				'saving'
-			);
+				'2026-01'
+			).saving;
 
 			expect(savingEntities[0]!.actual).toBe(50000); // saving-1
 			expect(savingEntities[1]!.actual).toBe(30000); // saving-2
@@ -253,9 +251,8 @@ describe('Store Data Integrity', () => {
 				[account, account2, saving1, saving2],
 				[],
 				txns,
-				'2026-01',
-				'saving'
-			);
+				'2026-01'
+			).saving;
 
 			// saving-1 should sum both accounts' transactions
 			expect(savingEntities[0]!.actual).toBe(70000);
@@ -267,9 +264,8 @@ describe('Store Data Integrity', () => {
 				[account, account2, saving1, saving2],
 				[],
 				txns,
-				'2026-01',
-				'account'
-			);
+				'2026-01'
+			).account;
 
 			expect(accountEntities[0]!.reserved).toBe(50000); // account-1
 			expect(accountEntities[1]!.reserved).toBe(20000); // account-2

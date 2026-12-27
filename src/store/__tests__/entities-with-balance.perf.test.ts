@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
 import { generatePerfFixture } from '@/scripts/gen-perf-fixture';
-import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
+import { getEntitiesWithBalance, getInflowByPeriod } from '@/src/utils/entity-balances';
 
 // Regression guard for the single-pass balance derivation. The old
 // implementation was O(entities × transactions) — each entity re-walked the
@@ -14,22 +14,19 @@ import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
 const BUDGET_MS = 1000;
 
 describe('getEntitiesWithBalance performance', () => {
-	test('six summary-style derivations over ~14.7k transactions stay well under budget', () => {
+	test('a summary month switch over ~14.7k transactions stays well under budget', () => {
 		const { entities, transactions } = generatePerfFixture();
 		expect(transactions.length).toBeGreaterThan(10_000);
 
 		const plans: never[] = [];
 		const period = '2026-05';
 		// warm up (module JIT) so the timed section reflects steady state
-		getEntitiesWithBalance(entities, plans, transactions, period, 'saving');
+		getEntitiesWithBalance(entities, plans, transactions, period);
 
 		const start = Date.now();
-		// mirror a Summary month switch: category + saving + 4× sparkline trend
-		getEntitiesWithBalance(entities, plans, transactions, period, 'category');
-		getEntitiesWithBalance(entities, plans, transactions, period, 'saving');
-		for (const p of ['2026-02', '2026-03', '2026-04', '2026-05']) {
-			getEntitiesWithBalance(entities, plans, transactions, p, 'category');
-		}
+		// mirror a Summary month switch: balances + the 4-month sparkline trend
+		getEntitiesWithBalance(entities, plans, transactions, period);
+		getInflowByPeriod(transactions, ['2026-02', '2026-03', '2026-04', '2026-05']);
 		const elapsed = Date.now() - start;
 
 		expect(elapsed).toBeLessThan(BUDGET_MS);

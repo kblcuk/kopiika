@@ -3,7 +3,7 @@ import {
 	getReservationForPair,
 	getReservationsForSaving,
 	getReservationsForAccount,
-	getTotalReservedForAccount,
+	getReservationsByAccount,
 } from '../savings-transactions';
 
 const account1: Entity = {
@@ -172,23 +172,36 @@ describe('savings-transactions', () => {
 		});
 	});
 
-	describe('getTotalReservedForAccount', () => {
-		it('returns 0 for no transactions', () => {
-			expect(getTotalReservedForAccount([], entities, 'acc-1')).toBe(0);
-		});
-
-		it('sums across all savings', () => {
-			const txns = [tx('t1', 'acc-1', 'sav-1', 500), tx('t2', 'acc-1', 'sav-2', 300)];
-			expect(getTotalReservedForAccount(txns, entities, 'acc-1')).toBe(800);
-		});
-
-		it('accounts for releases', () => {
+	describe('getReservationsByAccount', () => {
+		it('nets reservations per account and saving', () => {
 			const txns = [
 				tx('t1', 'acc-1', 'sav-1', 500),
 				tx('t2', 'acc-1', 'sav-2', 300),
 				tx('t3', 'sav-1', 'acc-1', 200),
+				tx('t4', 'acc-2', 'sav-1', 50),
 			];
-			expect(getTotalReservedForAccount(txns, entities, 'acc-1')).toBe(600);
+			const reserved = getReservationsByAccount(txns, entities);
+			expect(reserved.get('acc-1')).toEqual([
+				{ savingEntityId: 'sav-1', amount: 300 },
+				{ savingEntityId: 'sav-2', amount: 300 },
+			]);
+			expect(reserved.get('acc-2')).toEqual([{ savingEntityId: 'sav-1', amount: 50 }]);
+		});
+
+		it('does not let an over-released saving reduce what another saving holds', () => {
+			const txns = [
+				tx('t1', 'acc-1', 'sav-1', 500),
+				tx('t2', 'acc-1', 'sav-2', 100),
+				tx('t3', 'sav-2', 'acc-1', 400),
+			];
+			expect(getReservationsByAccount(txns, entities).get('acc-1')).toEqual([
+				{ savingEntityId: 'sav-1', amount: 500 },
+			]);
+		});
+
+		it('ignores transfers between two savings and spending on categories', () => {
+			const txns = [tx('t1', 'sav-1', 'sav-2', 500), tx('t2', 'acc-1', 'cat-1', 300)];
+			expect(getReservationsByAccount(txns, entities).size).toBe(0);
 		});
 	});
 });

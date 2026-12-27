@@ -95,34 +95,22 @@ describe('Store Data Integrity', () => {
 			const state = useStore.getState();
 			// `[0]!` is safe — every test seeds baseEntities with one of each type.
 			return {
-				income: getEntitiesWithBalance(
-					state.entities,
-					state.plans,
-					transactions,
-					'2026-01',
-					'income'
-				)[0]!,
+				income: getEntitiesWithBalance(state.entities, state.plans, transactions, '2026-01')
+					.income[0]!,
 				account: getEntitiesWithBalance(
 					state.entities,
 					state.plans,
 					transactions,
-					'2026-01',
-					'account'
-				)[0]!,
+					'2026-01'
+				).account[0]!,
 				category: getEntitiesWithBalance(
 					state.entities,
 					state.plans,
 					transactions,
-					'2026-01',
-					'category'
-				)[0]!,
-				saving: getEntitiesWithBalance(
-					state.entities,
-					state.plans,
-					transactions,
-					'2026-01',
-					'saving'
-				)[0]!,
+					'2026-01'
+				).category[0]!,
+				saving: getEntitiesWithBalance(state.entities, state.plans, transactions, '2026-01')
+					.saving[0]!,
 			};
 		}
 

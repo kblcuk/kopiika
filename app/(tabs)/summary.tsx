@@ -6,8 +6,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useRouter } from 'expo-router';
 
 import { useStore } from '@/src/store';
-import { useAllTimeTransactions, useIsPeriodLoaded } from '@/src/hooks/use-hydrated-history';
-import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
+import { useIsPeriodLoaded } from '@/src/hooks/use-hydrated-history';
+import { getEntitiesWithBalance, getInflowByPeriod } from '@/src/utils/entity-balances';
 import { getCurrentPeriod } from '@/src/types';
 import type { EntityWithBalance } from '@/src/types';
 import { PeriodPicker } from '@/src/components/period-picker';
@@ -252,37 +252,21 @@ export default function SummaryScreen() {
 		router.push('/history');
 	};
 
-	// Canonical derivation — single authoritative path shared with the dashboard
-	const categories = useMemo(
-		() =>
-			[
-				...getEntitiesWithBalance(
-					entities,
-					plans,
-					transactions,
-					deferredPeriod,
-					'category'
-				),
-			].sort((a, b) => b.actual - a.actual || a.row - b.row || a.position - b.position),
-		[entities, plans, transactions, deferredPeriod]
-	);
-
-	// Savings balances are all-time, so they read the seed for the history
+	// Savings balances are all-time, so this needs the seed for the history
 	// phase 1 has not loaded yet.
-	const allTimeTransactions = useAllTimeTransactions();
-	const savings = useMemo(
-		() =>
-			[
-				...getEntitiesWithBalance(
-					entities,
-					plans,
-					allTimeTransactions,
-					deferredPeriod,
-					'saving'
-				),
-			].sort((a, b) => b.actual - a.actual || a.row - b.row || a.position - b.position),
-		[entities, plans, allTimeTransactions, deferredPeriod]
-	);
+	const balanceSeed = useStore((s) => s.balanceSeed);
+	const { categories, savings } = useMemo(() => {
+		const { category, saving } = getEntitiesWithBalance(
+			entities,
+			plans,
+			transactions,
+			deferredPeriod,
+			{ balanceSeed }
+		);
+		const byActual = (a: EntityWithBalance, b: EntityWithBalance) =>
+			b.actual - a.actual || a.row - b.row || a.position - b.position;
+		return { categories: category.sort(byActual), savings: saving.sort(byActual) };
+	}, [entities, plans, transactions, balanceSeed, deferredPeriod]);
 
 	const categoryChartSlices = useMemo(() => {
 		const visible = categories.filter((entity) => entity.actual > 0);
@@ -296,18 +280,13 @@ export default function SummaryScreen() {
 	}, [categories]);
 
 	// Sparkline trend: 3 prior months + selected period (categories only).
-	// Each `getEntitiesWithBalance` call is a single pass over
-	// transactions, so these 4 calls are cheap; no combined-map optimization needed.
-	const trendActuals = useMemo(() => {
-		if (!areTrendsLoaded) return undefined;
-		const allPeriods = [...priorPeriods, deferredPeriod];
-		return allPeriods.map((period) => {
-			const cats = getEntitiesWithBalance(entities, plans, transactions, period, 'category');
-			const map = new Map<string, number>();
-			for (const e of cats) map.set(e.id, e.actual);
-			return map;
-		});
-	}, [entities, plans, transactions, priorPeriods, deferredPeriod, areTrendsLoaded]);
+	const trendActuals = useMemo(
+		() =>
+			areTrendsLoaded
+				? getInflowByPeriod(transactions, [...priorPeriods, deferredPeriod])
+				: undefined,
+		[transactions, priorPeriods, deferredPeriod, areTrendsLoaded]
+	);
 
 	return (
 		<SafeAreaView className="flex-1 bg-paper-50" edges={['top']}>

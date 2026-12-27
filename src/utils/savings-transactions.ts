@@ -51,6 +51,8 @@ export function getReservationsForSaving(
 		.map(([accountEntityId, amount]) => ({ accountEntityId, amount }));
 }
 
+type SavingReservation = { savingEntityId: string; amount: number };
+
 /**
  * Per-saving breakdown of net reservations for a given account.
  * Only returns entries with positive net amounts.
@@ -59,36 +61,44 @@ export function getReservationsForAccount(
 	transactions: Transaction[],
 	entities: Entity[],
 	accountId: string
-): { savingEntityId: string; amount: number }[] {
-	const savingIds = new Set(entities.filter((e) => e.type === 'saving').map((e) => e.id));
-	const perSaving = new Map<string, number>();
-
-	for (const tx of transactions) {
-		if (tx.from_entity_id === accountId && savingIds.has(tx.to_entity_id)) {
-			perSaving.set(tx.to_entity_id, (perSaving.get(tx.to_entity_id) ?? 0) + tx.amount_minor);
-		} else if (tx.to_entity_id === accountId && savingIds.has(tx.from_entity_id)) {
-			perSaving.set(
-				tx.from_entity_id,
-				(perSaving.get(tx.from_entity_id) ?? 0) - tx.amount_minor
-			);
-		}
-	}
-
-	return Array.from(perSaving.entries())
-		.filter(([, amount]) => amount > 0)
-		.map(([savingEntityId, amount]) => ({ savingEntityId, amount }));
+): SavingReservation[] {
+	return getReservationsByAccount(transactions, entities).get(accountId) ?? [];
 }
 
 /**
- * Total amount reserved on an account across all savings.
+ * `getReservationsForAccount` for every account, in one pass. A saving that
+ * released more than it received is left out, so it never reduces what the
+ * account holds in another saving.
  */
-export function getTotalReservedForAccount(
+export function getReservationsByAccount(
 	transactions: Transaction[],
-	entities: Entity[],
-	accountId: string
-): number {
-	return getReservationsForAccount(transactions, entities, accountId).reduce(
-		(sum, r) => sum + r.amount,
-		0
-	);
+	entities: Entity[]
+): Map<string, SavingReservation[]> {
+	const savingIds = new Set(entities.filter((e) => e.type === 'saving').map((e) => e.id));
+	const netByAccount = new Map<string, Map<string, number>>();
+
+	for (const tx of transactions) {
+		const isReserve = savingIds.has(tx.to_entity_id);
+		if (isReserve === savingIds.has(tx.from_entity_id)) continue;
+		const accountId = isReserve ? tx.from_entity_id : tx.to_entity_id;
+		const savingId = isReserve ? tx.to_entity_id : tx.from_entity_id;
+		let nets = netByAccount.get(accountId);
+		if (!nets) {
+			nets = new Map();
+			netByAccount.set(accountId, nets);
+		}
+		const amount = isReserve ? tx.amount_minor : -tx.amount_minor;
+		nets.set(savingId, (nets.get(savingId) ?? 0) + amount);
+	}
+
+	const reservations = new Map<string, SavingReservation[]>();
+	for (const [accountId, nets] of netByAccount) {
+		reservations.set(
+			accountId,
+			Array.from(nets)
+				.filter(([, amount]) => amount > 0)
+				.map(([savingEntityId, amount]) => ({ savingEntityId, amount }))
+		);
+	}
+	return reservations;
 }

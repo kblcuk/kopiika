@@ -13,6 +13,7 @@ import {
 import { TestIDs } from '@/e2e/support/test-ids';
 import { BALANCE_ADJUSTMENT_ENTITY_ID } from '@/src/constants/system-entities';
 import { Text } from '@/src/components/text';
+import { useBalances } from '@/src/hooks/use-balances';
 import { useDragAutoScroll } from '@/src/hooks/use-drag-auto-scroll';
 import { useEntityCreateFlow } from '@/src/hooks/use-entity-create-flow';
 import { useEntityDetailFlow } from '@/src/hooks/use-entity-detail-flow';
@@ -21,7 +22,7 @@ import { useReservationFlow } from '@/src/hooks/use-reservation-flow';
 import { useBoardEditMode } from '@/src/hooks/use-board-edit-mode';
 import { useStaggeredReveal } from '@/src/hooks/use-staggered-reveal';
 import { useTransactionFlow } from '@/src/hooks/use-transaction-flow';
-import { useEntitiesWithBalance, useStore } from '@/src/store';
+import { useStore } from '@/src/store';
 import type { EntityWithBalance } from '@/src/types';
 import { resolveBubbleAddFlow } from '@/src/utils/bubble-add-flow';
 import { actionForGesture, type BubbleGesture } from '@/src/utils/bubble-gestures';
@@ -125,10 +126,7 @@ export default function HomeScreen() {
 		[entities]
 	);
 
-	const income = useEntitiesWithBalance('income');
-	const accounts = useEntitiesWithBalance('account');
-	const categories = useEntitiesWithBalance('category');
-	const savings = useEntitiesWithBalance('saving');
+	const { income, account: accounts, category: categories, saving: savings } = useBalances();
 
 	// Board-wide edit mode — when on, taps open the detail modal and drags reorder
 	// within their own section instead of moving money between sections.

@@ -34,9 +34,8 @@ export type BubbleAddFlow =
  * alone would leave a freshly-onboarded user with an empty source slot.
  *
  * The deleted / balance-adjustment filters are defensive. Callers pass entities
- * from `useEntitiesWithBalance`, which already excludes both
- * (`src/store/index.ts:1167`); the filters keep this correct if it is ever
- * handed the raw store list.
+ * from `useBalances`, which already excludes both; the filters keep this
+ * correct if it is ever handed the raw store list.
  */
 export function resolveFundingAccount(
 	entities: EntityWithBalance[],

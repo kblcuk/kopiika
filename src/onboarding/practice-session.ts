@@ -155,17 +155,14 @@ export function startPracticeExploring(session: PracticeSession): PracticeSessio
 }
 
 export function getPracticeEntities(session: PracticeSession): EntityWithBalance[] {
-	return (['income', 'account', 'category', 'saving'] as const).flatMap((type) =>
-		getEntitiesWithBalance(
-			session.entities,
-			session.plans,
-			session.transactions,
-			session.period,
-			type,
-			undefined,
-			session.now
-		)
+	const { income, account, category, saving } = getEntitiesWithBalance(
+		session.entities,
+		session.plans,
+		session.transactions,
+		session.period,
+		{ now: session.now }
 	);
+	return [...income, ...account, ...category, ...saving];
 }
 
 export function submitPracticePlan(

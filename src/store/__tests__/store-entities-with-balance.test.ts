@@ -116,9 +116,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'income'
-			);
+				state.currentPeriod
+			).income;
 			expect(incomeEntities).toHaveLength(1);
 			expect(incomeEntities[0]!.id).toBe('income-1');
 			expect(incomeEntities[0]!.planned).toBe(500000);
@@ -130,9 +129,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			expect(accountEntities).toHaveLength(1);
 			expect(accountEntities[0]!.id).toBe('account-1');
 			expect(accountEntities[0]!.planned).toBe(0); // No plan
@@ -145,9 +143,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			expect(categoryEntities).toHaveLength(1);
 			expect(categoryEntities[0]!.id).toBe('category-1');
 			expect(categoryEntities[0]!.planned).toBe(30000);
@@ -159,9 +156,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'saving'
-			);
+				state.currentPeriod
+			).saving;
 			expect(savingEntities).toHaveLength(1);
 			expect(savingEntities[0]!.id).toBe('saving-1');
 			expect(savingEntities[0]!.planned).toBe(1000000);
@@ -270,9 +266,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'income'
-			);
+				state.currentPeriod
+			).income;
 			expect(incomeEntities[0]!.actual).toBe(500000); // Only Jan, not Dec
 
 			// Account: all txns (4000 - 300 + 5000 - 200 - 1500 = 7000), reserved derived from txns
@@ -280,9 +275,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			expect(accountEntities[0]!.actual).toBe(700000); // All-time balance
 			expect(accountEntities[0]!.reserved).toBe(150000); // Derived from account->saving txns
 
@@ -291,9 +285,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			expect(categoryEntities[0]!.actual).toBe(20000); // Only Jan, not Dec
 
 			// Saving: balance from account->saving transactions (1500)
@@ -301,9 +294,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'saving'
-			);
+				state.currentPeriod
+			).saving;
 			expect(savingEntities[0]!.actual).toBe(150000); // From transactions
 		});
 
@@ -383,9 +375,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			expect(categoryEntities[0]!.planned).toBe(30000);
 
 			// Saving should use all-time plan (10000), not monthly plan (500)
@@ -393,9 +384,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'saving'
-			);
+				state.currentPeriod
+			).saving;
 			expect(savingEntities[0]!.planned).toBe(1000000);
 		});
 
@@ -442,9 +432,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'income'
-			);
+				state.currentPeriod
+			).income;
 			expect(incomeEntities[0]!.planned).toBe(0);
 			expect(incomeEntities[0]!.actual).toBe(100000);
 			expect(incomeEntities[0]!.remaining).toBe(-100000);
@@ -453,9 +442,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			expect(accountEntities[0]!.planned).toBe(0);
 			expect(accountEntities[0]!.actual).toBe(100000);
 			expect(accountEntities[0]!.remaining).toBe(-100000);
@@ -494,9 +482,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			expect(categoryEntities[0]!.planned).toBe(50000);
 			expect(categoryEntities[0]!.actual).toBe(0);
 			expect(categoryEntities[0]!.remaining).toBe(50000);

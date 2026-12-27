@@ -1,14 +1,10 @@
 import { create } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
-import { useMemo, useRef } from 'react';
-import type { EntityType, EntityWithBalance, Transaction } from '@/src/types';
-import { getCurrentPeriod, getPeriodRange } from '@/src/types';
+import { useMemo } from 'react';
+import type { Transaction } from '@/src/types';
+import { getCurrentPeriod } from '@/src/types';
 import * as db from '@/src/db';
-import { civilDateToTimestamp, occurrenceSlotCivilDate, toCivilDate } from '@/src/utils/recurrence';
-import { deriveVirtualOccurrences } from '@/src/utils/recurrence-derivation';
+import { civilDateToTimestamp, occurrenceSlotCivilDate } from '@/src/utils/recurrence';
 import { isDue } from '@/src/utils/due';
-import { isSameEntitiesWithBalance } from './hydration-seed';
-import { getEntitiesWithBalance } from '@/src/utils/entity-balances';
 import { buildRecurringTemplate, buildTransaction } from '@/src/utils/transaction-builder';
 import { applyOperation } from '@/src/sync/apply-operation';
 import { DEFAULT_CURRENCY } from '@/src/utils/format';
@@ -782,86 +778,7 @@ export const useStore = create<AppState>((set, get) => {
 	};
 });
 
-// Selectors - using useShallow and useMemo to prevent infinite loops
-
 export function useUnconfirmedCount(): number {
 	const transactions = useStore((state) => state.transactions);
 	return useMemo(() => getUnconfirmedCount(transactions), [transactions]);
-}
-
-// React hook that wraps the pure function
-export function useEntitiesWithBalance(type: EntityType): EntityWithBalance[] {
-	const {
-		entities,
-		plans,
-		transactions,
-		balanceSeed,
-		currentPeriod,
-		marketValueSnapshots,
-		recurrenceTemplates,
-	} = useStore(
-		useShallow((state) => ({
-			entities: state.entities,
-			plans: state.plans,
-			transactions: state.transactions,
-			balanceSeed: state.balanceSeed,
-			currentPeriod: state.currentPeriod,
-			marketValueSnapshots: state.marketValueSnapshots,
-			recurrenceTemplates: state.recurrenceTemplates,
-		}))
-	);
-
-	const derived = useMemo(() => {
-		const { start, end } = getPeriodRange(currentPeriod);
-		const now = Date.now();
-		const exclusionsByTemplate = new Map(
-			recurrenceTemplates.map((t) => [t.id, new Set((t.exclusions ?? []).map(toCivilDate))])
-		);
-		const virtual = deriveVirtualOccurrences(
-			recurrenceTemplates,
-			exclusionsByTemplate,
-			transactions,
-			start,
-			end,
-			now
-		);
-		// `balanceSeed` rows are always pre-period (they're the seedable
-		// complement built in hydration-seed.ts), so income/category buckets —
-		// which are period-scoped — already skip them whether or not they're in
-		// the array; only account/saving are all-time and actually need them.
-		// Gating explicitly here (rather than relying on that timestamp filter)
-		// future-proofs month navigation: nothing about `getEntitiesWithBalance`
-		// guarantees "pre-period" stays true if the seed's shape ever changes.
-		const withSeed =
-			type === 'account' || type === 'saving'
-				? [...transactions, ...balanceSeed, ...virtual]
-				: [...transactions, ...virtual];
-		return getEntitiesWithBalance(
-			entities,
-			plans,
-			withSeed,
-			currentPeriod,
-			type,
-			marketValueSnapshots
-		);
-	}, [
-		entities,
-		plans,
-		transactions,
-		balanceSeed,
-		currentPeriod,
-		type,
-		marketValueSnapshots,
-		recurrenceTemplates,
-	]);
-
-	// The phase-2 swap replaces the seed with real rows deriving the
-	// same values; returning the previous identity keeps the memoized bubbles
-	// (and Sortable.Grid) from recommitting the whole board post-paint.
-	const prevRef = useRef<EntityWithBalance[] | null>(null);
-	if (prevRef.current !== null && isSameEntitiesWithBalance(prevRef.current, derived)) {
-		return prevRef.current;
-	}
-	prevRef.current = derived;
-	return derived;
 }

@@ -359,9 +359,8 @@ describe('Store Data Integrity', () => {
 				[],
 				[],
 				'2026-01',
-				'account',
-				snapshots
-			);
+				{ marketValueSnapshots: snapshots }
+			).account;
 
 			const inv = result.find((e) => e.id === 'inv-account');
 			const norm = result.find((e) => e.id === 'norm-account');
@@ -371,14 +370,9 @@ describe('Store Data Integrity', () => {
 		});
 
 		test('getEntitiesWithBalance returns null latestMarketValue when no snapshots', () => {
-			const result = getEntitiesWithBalance(
-				[investmentAccount],
-				[],
-				[],
-				'2026-01',
-				'account',
-				[]
-			);
+			const result = getEntitiesWithBalance([investmentAccount], [], [], '2026-01', {
+				marketValueSnapshots: [],
+			}).account;
 
 			expect(result[0]!.latestMarketValue).toBeNull();
 		});
@@ -394,14 +388,9 @@ describe('Store Data Integrity', () => {
 				},
 			];
 
-			const result = getEntitiesWithBalance(
-				[normalAccount],
-				[],
-				[],
-				'2026-01',
-				'account',
-				snapshots
-			);
+			const result = getEntitiesWithBalance([normalAccount], [], [], '2026-01', {
+				marketValueSnapshots: snapshots,
+			}).account;
 
 			expect(result[0]!.latestMarketValue).toBeNull();
 		});

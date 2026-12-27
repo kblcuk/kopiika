@@ -45,9 +45,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			expect(accountEntities).toHaveLength(1);
 			expect(accountEntities[0]!.id).toBe('account-1');
 		});
@@ -326,9 +325,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 
 			// Account balance should include both regular and adjustment transactions
 			// +5000 (from income) +200 (adjustment) = 5200
@@ -374,9 +372,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				'2026-01',
-				'category'
-			);
+				'2026-01'
+			).category;
 			expect(cats[0]!.upcoming).toBe(0);
 			expect(cats[0]!.actual).toBe(5000);
 		});
@@ -430,9 +427,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 
 			const account1 = accountEntities.find((e) => e.id === 'account-1');
 			expect(account1).toBeDefined();
@@ -480,9 +476,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			expect(account1!.actual).toBe(N * 10);
 			expect(Number.isInteger(account1!.actual)).toBe(true);
 		});

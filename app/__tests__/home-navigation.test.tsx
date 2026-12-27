@@ -4,7 +4,8 @@ import { render, fireEvent, waitFor, act, screen } from '@testing-library/react-
 import HomeScreen from '../(tabs)/index';
 import { useHasOpened } from '@/src/hooks/use-has-opened';
 import { useStaggeredReveal } from '@/src/hooks/use-staggered-reveal';
-import { useStore, useEntitiesWithBalance } from '@/src/store';
+import { useStore } from '@/src/store';
+import { useBalances } from '@/src/hooks/use-balances';
 import { consumePendingHistoryFilter } from '@/src/utils/history-nav-signal';
 import { TestIDs } from '@/e2e/support/test-ids';
 import { colors } from '@/src/theme/colors';
@@ -287,10 +288,9 @@ jest.mock('@/src/components', () => {
 	};
 });
 
-jest.mock('@/src/store', () => ({
-	...jest.requireActual('@/src/store'),
-	useEntitiesWithBalance: jest.fn(),
-}));
+jest.mock('@/src/hooks/use-balances', () => ({ useBalances: jest.fn() }));
+
+const NO_BALANCES = { income: [], account: [], category: [], saving: [] };
 
 describe('HomeScreen entity interactions', () => {
 	const mockInitialize = jest.fn();
@@ -341,10 +341,10 @@ describe('HomeScreen entity interactions', () => {
 			setDraggedEntity: jest.fn(),
 			toggleIncomeVisible: jest.fn(),
 		});
-		jest.mocked(useEntitiesWithBalance).mockImplementation((type) => {
-			if (type === 'category') return [mockCategory];
-			if (type === 'account') return [mockAccount];
-			return [];
+		jest.mocked(useBalances).mockReturnValue({
+			...NO_BALANCES,
+			category: [mockCategory],
+			account: [mockAccount],
 		});
 	});
 
@@ -606,12 +606,12 @@ describe('HomeScreen drag-drop routing', () => {
 			setDraggedEntity: jest.fn(),
 			toggleIncomeVisible: jest.fn(),
 		});
-		jest.mocked(useEntitiesWithBalance).mockImplementation((type) => {
-			if (type === 'income') return [income];
-			if (type === 'account') return [account];
-			if (type === 'category') return [category];
-			if (type === 'saving') return [saving];
-			return [];
+		jest.mocked(useBalances).mockReturnValue({
+			...NO_BALANCES,
+			income: [income],
+			account: [account],
+			category: [category],
+			saving: [saving],
 		});
 	});
 
@@ -766,11 +766,11 @@ describe('progressive section mount', () => {
 			setDraggedEntity: jest.fn(),
 			toggleIncomeVisible: jest.fn(),
 		});
-		jest.mocked(useEntitiesWithBalance).mockImplementation((type) => {
-			if (type === 'account') return [account];
-			if (type === 'category') return [category];
-			if (type === 'saving') return [saving];
-			return [];
+		jest.mocked(useBalances).mockReturnValue({
+			...NO_BALANCES,
+			account: [account],
+			category: [category],
+			saving: [saving],
 		});
 	});
 
@@ -849,7 +849,7 @@ describe('modal startup gating', () => {
 			setDraggedEntity: jest.fn(),
 			toggleIncomeVisible: jest.fn(),
 		});
-		jest.mocked(useEntitiesWithBalance).mockReturnValue([]);
+		jest.mocked(useBalances).mockReturnValue(NO_BALANCES);
 		jest.mocked(useHasOpened).mockImplementation((visible: boolean) => visible);
 	});
 
@@ -895,7 +895,7 @@ describe('empty-board nudge hydration gating', () => {
 			setDraggedEntity: jest.fn(),
 			toggleIncomeVisible: jest.fn(),
 		});
-		jest.mocked(useEntitiesWithBalance).mockReturnValue([]);
+		jest.mocked(useBalances).mockReturnValue(NO_BALANCES);
 		jest.mocked(useHasOpened).mockImplementation((visible: boolean) => visible);
 	});
 

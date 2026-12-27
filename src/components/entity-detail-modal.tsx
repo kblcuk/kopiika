@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useStore, useEntitiesWithBalance } from '@/src/store';
+import { useStore } from '@/src/store';
 import { getReservationNet } from '@/src/db/transactions';
+import { useBalances } from '@/src/hooks/use-balances';
 import { useAllTimeTransactions } from '@/src/hooks/use-hydrated-history';
 import { EntityDetailForm, type EntityDetailFormProps } from './entity-detail-form';
 export function EntityDetailModal(props: Omit<EntityDetailFormProps, 'bindings' | 'practice'>) {
@@ -23,8 +24,7 @@ export function EntityDetailModal(props: Omit<EntityDetailFormProps, 'bindings' 
 			reserveToSaving: s.reserveToSaving,
 		}))
 	);
-	const accounts = useEntitiesWithBalance('account');
-	const savings = useEntitiesWithBalance('saving');
+	const { account: accounts, saving: savings } = useBalances();
 	const allTimeTransactions = useAllTimeTransactions();
 	return (
 		<EntityDetailForm

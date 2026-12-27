@@ -397,7 +397,7 @@ describe('Store Data Integrity', () => {
 				is_confirmed: false,
 				isVirtual: true,
 			};
-			const result = getEntitiesWithBalance([acc, cat], [], [virtual], period, 'category');
+			const result = getEntitiesWithBalance([acc, cat], [], [virtual], period).category;
 			const groceries = result.find((e) => e.id === 'catU')!;
 			expect(groceries.upcoming).toBeCloseTo(2500, 0);
 			expect(groceries.unconfirmed).toBe(0);
@@ -445,9 +445,8 @@ describe('Store Data Integrity', () => {
 				[acc, cat],
 				[],
 				[virtual],
-				getCurrentPeriod(),
-				'category'
-			);
+				getCurrentPeriod()
+			).category;
 			const groceries = result.find((e) => e.id === 'catT')!;
 			expect(groceries.unconfirmed).toBe(2500);
 			expect(groceries.upcoming).toBe(0);

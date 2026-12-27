@@ -85,9 +85,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			expect(categories).toHaveLength(3);
 
 			// Check they're sorted by order
@@ -163,9 +162,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'income'
-			);
+				state.currentPeriod
+			).income;
 			// Income: +5000 (out) -100 (in) = 4900
 			expect(incomeEntities[0]!.actual).toBe(490000);
 		});
@@ -233,9 +231,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			// Account: +5000 (in) -1500 (out) = 3500
 			expect(accountEntities[0]!.actual).toBe(350000);
 		});
@@ -284,9 +281,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'account'
-			);
+				state.currentPeriod
+			).account;
 			const src = accounts.find((a) => a.id === 'account-src');
 			const dst = accounts.find((a) => a.id === 'account-dst');
 			expect(src!.actual).toBe(-200000);
@@ -366,9 +362,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'category'
-			);
+				state.currentPeriod
+			).category;
 			// Category: only incoming (300), not outgoing (50)
 			expect(categoryEntities[0]!.actual).toBe(30000);
 
@@ -376,9 +371,8 @@ describe('Store Data Integrity', () => {
 				state.entities,
 				state.plans,
 				state.transactions,
-				state.currentPeriod,
-				'saving'
-			);
+				state.currentPeriod
+			).saving;
 			// Saving: balance from account->saving transactions (net flow)
 			expect(savingEntities[0]!.actual).toBe(100000);
 		});

@@ -185,9 +185,8 @@ describe('Store Data Integrity', () => {
 				[accountEntity, categoryEntity],
 				[],
 				txns,
-				'2026-04',
-				'category'
-			);
+				'2026-04'
+			).category;
 
 			// Only the confirmed 200 should be in actual
 			expect(categories[0]!.actual).toBe(20000);
@@ -252,9 +251,8 @@ describe('Store Data Integrity', () => {
 				[accountEntity, categoryEntity],
 				[],
 				txns,
-				'2026-04',
-				'category'
-			);
+				'2026-04'
+			).category;
 
 			expect(categories[0]!.unconfirmed).toBe(12500);
 			expect(categories[0]!.upcoming).toBe(0);
@@ -282,9 +280,8 @@ describe('Store Data Integrity', () => {
 				[accountEntity, categoryEntity],
 				[],
 				txns,
-				period,
-				'category'
-			);
+				period
+			).category;
 
 			expect(categories[0]!.actual).toBe(0);
 			expect(categories[0]!.upcoming).toBe(15000);

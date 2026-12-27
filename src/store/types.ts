@@ -9,8 +9,8 @@ export interface AppState {
 	transactions: Transaction[];
 	recurrenceTemplates: RecurrenceTemplate[];
 	marketValueSnapshots: MarketValueSnapshot[];
-	/** Synthetic (from,to,currency) sums of pre-period confirmed history; only
-	 * useEntitiesWithBalance may consume these. Empty once fully hydrated. */
+	/** Synthetic (from,to,currency) sums of pre-period confirmed history, for
+	 * all-time sums only. Empty once fully hydrated. */
 	balanceSeed: Transaction[];
 
 	// UI State

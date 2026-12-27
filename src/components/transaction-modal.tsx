@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useStore, useEntitiesWithBalance } from '@/src/store';
+import { useStore } from '@/src/store';
+import { useBalances } from '@/src/hooks/use-balances';
 import { useConfirmTransaction } from '@/src/hooks/use-confirm-transaction';
 import { useAllTimeTransactions } from '@/src/hooks/use-hydrated-history';
 import { TransactionForm, type TransactionFormProps } from './transaction-form';
@@ -15,13 +16,10 @@ export function TransactionModal(props: Omit<TransactionFormProps, 'bindings' | 
 	const addRecurringTransaction = useStore((s) => s.addRecurringTransaction);
 	const appCurrency = useStore((s) => s.appCurrency);
 	const allTimeTransactions = useAllTimeTransactions();
-	const accounts = useEntitiesWithBalance('account');
-	const categories = useEntitiesWithBalance('category');
-	const income = useEntitiesWithBalance('income');
-	const savings = useEntitiesWithBalance('saving');
+	const { account, category, income, saving } = useBalances();
 	const entities = useMemo(
-		() => [...accounts, ...categories, ...income, ...savings],
-		[accounts, categories, income, savings]
+		() => [...account, ...category, ...income, ...saving],
+		[account, category, income, saving]
 	);
 	const confirmTransactionFlow = useConfirmTransaction();
 	return (

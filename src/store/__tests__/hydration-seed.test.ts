@@ -86,8 +86,8 @@ describe('two-phase hydration derivation equivalence', () => {
 			expect(partial.length).toBeLessThan(all.length); // the seed actually compresses
 
 			for (const type of TYPES) {
-				const fromPartial = getEntitiesWithBalance(entities, plans, partial, PERIOD, type);
-				const fromFull = getEntitiesWithBalance(entities, plans, all, PERIOD, type);
+				const fromPartial = getEntitiesWithBalance(entities, plans, partial, PERIOD)[type];
+				const fromFull = getEntitiesWithBalance(entities, plans, all, PERIOD)[type];
 				expect(fromPartial).toEqual(fromFull);
 			}
 		});
@@ -186,8 +186,8 @@ describe('two-phase hydration derivation equivalence', () => {
 
 	test('isSameEntitiesWithBalance: equal values true, any field drift false', () => {
 		const { entities, transactions } = generatePerfFixture({ years: 1 });
-		const a = getEntitiesWithBalance(entities, [], transactions, PERIOD, 'account');
-		const b = getEntitiesWithBalance(entities, [], [...transactions], PERIOD, 'account');
+		const a = getEntitiesWithBalance(entities, [], transactions, PERIOD).account;
+		const b = getEntitiesWithBalance(entities, [], [...transactions], PERIOD).account;
 		expect(a).not.toBe(b);
 		expect(isSameEntitiesWithBalance(a, b)).toBe(true);
 		const drifted = b.map((e, i) => (i === 0 ? { ...e, actual: e.actual + 1 } : e));

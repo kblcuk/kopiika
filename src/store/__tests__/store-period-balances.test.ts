@@ -111,7 +111,7 @@ describe('Store Data Integrity', () => {
 			// Get current state
 			const state = useStore.getState();
 
-			// Manually compute what useEntitiesWithBalance would compute for income
+			// Manually compute what useBalances would compute for income
 			const incomeEntities = state.entities.filter((e) => e.type === 'income');
 			expect(incomeEntities).toHaveLength(1);
 
