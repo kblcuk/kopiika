@@ -526,14 +526,6 @@ export const useStore = create<AppState>((set, get) => {
 			if (!transaction) return;
 
 			if (scope === 'single' || !transaction.series_id) {
-				// Side effect — local only by construction.
-				if (transaction.notification_id) {
-					try {
-						await cancelNotification(transaction.notification_id);
-					} catch (e) {
-						console.warn('Failed to cancel notification', e);
-					}
-				}
 				// For a series row, delete + exclusion-insert happen in a
 				// single SQLite tx inside the op, so a crash between them can't strand
 				// the row (deleted) and the exclusion (missing) — which would let
@@ -563,6 +555,9 @@ export const useStore = create<AppState>((set, get) => {
 							})
 						: state.recurrenceTemplates,
 				}));
+				// Side effect, local only by construction. Only after the commit: a
+				// rolled-back delete keeps the row, and it keeps its reminder.
+				await cancelNotifications([transaction]);
 				// Deleting a due unconfirmed occurrence lowers the count.
 				await syncNotificationSurfaces(get);
 				return;
@@ -644,14 +639,6 @@ export const useStore = create<AppState>((set, get) => {
 		// Confirmation actions
 		confirmTransaction: async (id) => {
 			const transaction = get().transactions.find((t) => t.id === id);
-			// Side effect — local only by construction.
-			if (transaction?.notification_id) {
-				try {
-					await cancelNotification(transaction.notification_id);
-				} catch (e) {
-					console.warn('Failed to cancel notification', e);
-				}
-			}
 			const result = await applyOperation(
 				{ kind: 'transaction.confirm', ids: [id] },
 				'local',
@@ -662,6 +649,9 @@ export const useStore = create<AppState>((set, get) => {
 			set((state) => ({
 				transactions: state.transactions.map((t) => stampedMap.get(t.id) ?? t),
 			}));
+			// Side effect, local only by construction; after the commit. Takes the row
+			// read before the write, because confirming clears `notification_id`.
+			if (transaction) await cancelNotifications([transaction]);
 			// Confirming an occurrence EARLY (before its due day) takes it out of the
 			// pending set, so its reminder has to go with it.
 			await syncNotificationSurfaces(get);
@@ -674,17 +664,6 @@ export const useStore = create<AppState>((set, get) => {
 			);
 			if (dueTxs.length === 0) return;
 
-			// Cancel notifications for transactions being confirmed — local only.
-			for (const tx of dueTxs) {
-				if (tx.notification_id) {
-					try {
-						await cancelNotification(tx.notification_id);
-					} catch (e) {
-						console.warn('Failed to cancel notification', e);
-					}
-				}
-			}
-
 			const result = await applyOperation(
 				{ kind: 'transaction.confirm', ids: dueTxs.map((t) => t.id) },
 				'local',
@@ -695,6 +674,9 @@ export const useStore = create<AppState>((set, get) => {
 			set((state) => ({
 				transactions: state.transactions.map((t) => stampedMap.get(t.id) ?? t),
 			}));
+			// Side effect, local only by construction; after the commit. `dueTxs`
+			// still holds the ids that confirming clears.
+			await cancelNotifications(dueTxs);
 			await syncNotificationSurfaces(get);
 		},
 
