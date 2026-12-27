@@ -88,57 +88,6 @@ describe('Store Data Integrity', () => {
 			expect(dbIds.has('c2')).toBe(true);
 		});
 
-		test('does not error when the original has a notification_id (notification path runs)', async () => {
-			// Mirrors the existing deleteTransaction tests: the codebase does not spy on
-			// cancelNotification (Bun's ESM bindings make it unreliable to patch the
-			// store's already-bound import). We assert the happy-path behavior — the
-			// action completes and the original is removed — when notification_id is
-			// present, exercising the cancellation branch without mocking it.
-			await seedAccountCategory();
-
-			const ts = Date.now() + 7 * 86_400_000; // future, so it's unconfirmed
-			const original: Transaction = {
-				id: 'orig-n',
-				from_entity_id: 'acct-1',
-				to_entity_id: 'cat-1',
-				amount_minor: 3000,
-				currency: 'USD',
-				timestamp: ts,
-				is_confirmed: false,
-				notification_id: 'sys-notif-1',
-			};
-			await db.createTransaction(original);
-			useStore.setState({ transactions: [original] });
-
-			const children: Transaction[] = [
-				{
-					id: 'cn1',
-					from_entity_id: 'acct-1',
-					to_entity_id: 'cat-1',
-					amount_minor: 1800,
-					currency: 'USD',
-					timestamp: ts,
-				},
-				{
-					id: 'cn2',
-					from_entity_id: 'acct-1',
-					to_entity_id: 'cat-2',
-					amount_minor: 1200,
-					currency: 'USD',
-					timestamp: ts,
-				},
-			];
-
-			await expect(
-				useStore.getState().replaceTransactionWithSplit('orig-n', children)
-			).resolves.toBeUndefined();
-
-			const ids = new Set(useStore.getState().transactions.map((t) => t.id));
-			expect(ids.has('orig-n')).toBe(false);
-			expect(ids.has('cn1')).toBe(true);
-			expect(ids.has('cn2')).toBe(true);
-		});
-
 		test('adds an exclusion to the recurrence template when the original has series_id', async () => {
 			await seedAccountCategory();
 

@@ -57,6 +57,15 @@ describe('reminder cancellation follows the DB write', () => {
 			run: () => useStore.getState().confirmAllDueTransactions(),
 			cancelled: ['notif-due-a', 'notif-due-b'],
 		},
+		{
+			name: 'replaceTransactionWithSplit',
+			run: () =>
+				useStore.getState().replaceTransactionWithSplit('due-b', [
+					{ ...makeDueRow('split-1', 1), amount_minor: 4000, notification_id: undefined },
+					{ ...makeDueRow('split-2', 1), amount_minor: 6000, notification_id: undefined },
+				]),
+			cancelled: ['notif-due-b'],
+		},
 	];
 
 	for (const { name, run, cancelled } of actions) {

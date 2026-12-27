@@ -379,17 +379,6 @@ export const useStore = create<AppState>((set, get) => {
 				return;
 			}
 
-			// Cancel the original's scheduled notification (if any) BEFORE mutating the DB
-			// so a system-side failure surfaces before we touch persistent state.
-			// Side effect — local only by construction.
-			if (original.notification_id) {
-				try {
-					await cancelNotification(original.notification_id);
-				} catch (e) {
-					console.warn('Failed to cancel notification', e);
-				}
-			}
-
 			const seriesExclusion = original.series_id
 				? {
 						templateId: original.series_id,
@@ -426,6 +415,9 @@ export const useStore = create<AppState>((set, get) => {
 				};
 			});
 
+			// Side effect, local only by construction; after the commit. A rolled-back
+			// split keeps the original, and it keeps its reminder.
+			await cancelNotifications([original]);
 			// One due unconfirmed row leaves and N rows arrive, each with its own
 			// date and confirmation state — the count rarely survives a split.
 			await syncNotificationSurfaces(get);
