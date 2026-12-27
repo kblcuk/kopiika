@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.3.44](/codeberg.org/kblcuk/kopiika/compare/v0.3.43...v0.3.44) (2026-12-27)
+
+### New
+
+### Improved
+
+* Dashboard balances load faster, with fewer repeated calculations when several panels are open
+* Exporting your data no longer leaves extra unused files in the app's cache
+
+### Fixed
+
+* Reminders are now kept if deleting, confirming or splitting a transaction fails
+* Restoring from a CSV backup now keeps reminders attached to your transactions
+* Editing, deleting or splitting older transactions now works even before all your history has loaded
+* Due recurring transactions now get another try if a background refresh fails
+* The app can now recover if loading your data fails on startup
+
+### Under the hood
+
+* Internal cleanup and dependency updates
+
 ## [0.3.43](/codeberg.org/kblcuk/kopiika/compare/v0.3.42...v0.3.43) (2026-12-20)
 
 ### New
