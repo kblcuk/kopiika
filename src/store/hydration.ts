@@ -3,6 +3,7 @@ import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import { getPeriodRange } from '@/src/types';
 import * as db from '@/src/db';
 import { markPerf } from '@/src/utils/perf-marks';
+import { runWhenIdle } from '@/src/utils/yield';
 import { buildBalanceSeed } from './hydration-seed';
 import {
 	BALANCE_ADJUSTMENT_ENTITY_ID,
@@ -47,26 +48,6 @@ const PHASE2_PAGE_SIZE = 2000;
 // that from livelocking phase 2 forever.
 const PHASE2_MAX_PAGED_ATTEMPTS = 3;
 
-// Yields once to the idle queue (falling back to a macrotask where
-// `requestIdleCallback` doesn't exist, e.g. under bun test). Mirrors
-// `runWhenIdle` in src/components/database-provider.tsx, duplicated as a
-// small local helper rather than imported: that module pulls in
-// `react-native`, which bun's plain-Node test environment can't load.
-//
-// Called through the `globalThis.xxx(...)` member expression rather than
-// destructured into a local first: some environments (browser-hosted
-// `requestIdleCallback`/`requestAnimationFrame`, notably) throw "Illegal
-// invocation" if the function is invoked without its receiver.
-function yieldToIdle(): Promise<void> {
-	return new Promise<void>((resolve) => {
-		if (globalThis.requestIdleCallback) {
-			globalThis.requestIdleCallback(() => resolve(), { timeout: 2000 });
-		} else {
-			setTimeout(resolve, 0);
-		}
-	});
-}
-
 // Yields one frame (falling back to a macrotask). Used between later pages so
 // React gets a chance to commit/paint between synchronous DB chunks.
 function yieldToFrame(): Promise<void> {
@@ -96,7 +77,7 @@ async function readFullTransactionTablePaged(): Promise<Transaction[]> {
 	const full: Transaction[] = [];
 	let cursor: db.TransactionPageCursor | null = null;
 	for (let pageIndex = 0; ; pageIndex++) {
-		if (pageIndex === 1) await yieldToIdle();
+		if (pageIndex === 1) await new Promise<void>((resolve) => runWhenIdle(resolve, 2000));
 		else if (pageIndex > 1) await yieldToFrame();
 
 		const page = await db.getTransactionsPageAfter(PHASE2_PAGE_SIZE, cursor);

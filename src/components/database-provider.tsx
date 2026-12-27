@@ -10,6 +10,7 @@ import { syncScheduledReminders } from '@/src/services/reminders';
 import { getRemindersEnabled } from '@/src/utils/app-prefs';
 import { endOfLocalDay } from '@/src/utils/due';
 import { markPerf } from '@/src/utils/perf-marks';
+import { runWhenIdle } from '@/src/utils/yield';
 
 /**
  * Milliseconds from `now` to the next local midnight. Derived from
@@ -18,29 +19,6 @@ import { markPerf } from '@/src/utils/perf-marks';
  */
 function msUntilNextLocalMidnight(now: number): number {
 	return endOfLocalDay(now) - now + 1;
-}
-
-function runWhenIdle(callback: () => void): () => void {
-	const requestIdleCallback = globalThis.requestIdleCallback;
-	const cancelIdleCallback = globalThis.cancelIdleCallback;
-
-	if (requestIdleCallback && cancelIdleCallback) {
-		const handle = requestIdleCallback(
-			() => {
-				callback();
-			},
-			{ timeout: 1500 }
-		);
-
-		return () => {
-			cancelIdleCallback(handle);
-		};
-	}
-
-	const handle = setTimeout(callback, 0);
-	return () => {
-		clearTimeout(handle);
-	};
 }
 
 export default function DatabaseProvider({
@@ -143,7 +121,7 @@ export default function DatabaseProvider({
 					}
 				})();
 			}, 1000);
-		});
+		}, 1500);
 
 		return () => {
 			cancelled = true;
