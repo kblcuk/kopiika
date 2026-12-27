@@ -27,7 +27,7 @@ import {
 	syncReminders,
 } from './notification-sync';
 import { backfillNewSeries, backfillRecurringIfStale, serializeWithBackfills } from './backfill';
-import { initializeStore, replaceStoreData, whenStoreFullyHydrated } from './hydration';
+import { createHydration, replaceStoreData } from './hydration';
 
 export { getUnconfirmedCount };
 export { _resetBackfillThrottleForTests } from './backfill';
@@ -71,9 +71,7 @@ export const useStore = create<AppState>((set, get) => {
 		appCurrency: DEFAULT_CURRENCY,
 		bubbleGestureMode: DEFAULT_BUBBLE_GESTURE_MODE,
 
-		initialize: () => initializeStore(set, get),
-
-		whenFullyHydrated: whenStoreFullyHydrated,
+		...createHydration(set, get),
 
 		// On the backfill chain as a whole, not just its own backfill step: a
 		// backfill already running against the pre-import state would otherwise

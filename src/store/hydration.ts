@@ -20,16 +20,7 @@ import {
 } from '@/src/utils/app-prefs';
 import { backfillImportedRecurrences, runStartupBackfill } from './backfill';
 import { syncNotificationSurfaces } from './notification-sync';
-import type { StoreGet, StoreSet } from './types';
-
-// Module-level mutable promise — not reset by `useStore.setState(...)`
-// in tests, so a rejected initialize poisons later tests. Move into store state.
-let initializePromise: Promise<void> | null = null;
-
-// Retained background promise for phase 2 + the startup recurrence
-// backfill. `whenFullyHydrated` exposes it to callers that must wait for full
-// hydration (the provider's reminder sweep, tests) without blocking gate-open.
-let fullHydrationPromise: Promise<void> | null = null;
+import type { AppState, StoreGet, StoreSet } from './types';
 
 // Page size for the phase-2 full-table scan. The expo-sqlite driver
 // is fully synchronous (prepareSync/executeSync/getAllSync), so a single
@@ -190,101 +181,114 @@ async function completePhase2(set: StoreSet, get: StoreGet): Promise<void> {
 	await runStartupBackfill(get, set);
 }
 
-/** The store's `initialize` action: phase 1 now, phase 2 in the background. */
-export async function initializeStore(set: StoreSet, get: StoreGet): Promise<void> {
-	if (initializePromise) {
-		return initializePromise;
+/** Reads the phase-1 state. Its only write is a missing balance-adjustment entity. */
+async function readPhase1(currentPeriod: string): Promise<Partial<AppState>> {
+	// Phase 1 loads everything derivation inspects row-by-row
+	// (current period, unconfirmed, series rows) plus (from,to,currency)
+	// sums of the confirmed pre-period rest. The gate opens on this —
+	// balances are exact by linearity — and phase 2 streams the full
+	// table in the background.
+	const periodStart = getPeriodRange(currentPeriod).start;
+	const [
+		entities,
+		plans,
+		recentTransactions,
+		seedGroups,
+		recurrenceTemplates,
+		marketValueSnapshots,
+		currencyPref,
+		bubbleGestureMode,
+	] = await Promise.all([
+		db.getAllEntities(),
+		db.getAllPlans(),
+		db.getTransactionsSince(periodStart),
+		db.getBalanceSeedGroups(periodStart),
+		db.getAllTemplatesWithExclusions(),
+		db.getAllMarketValueSnapshots(),
+		getDefaultCurrency(),
+		getBubbleGestureMode(),
+	]);
+	markPerf(
+		'hydrate:phase1',
+		`${recentTransactions.length} rows + ${seedGroups.length} seed groups`
+	);
+
+	// The app currency comes from the row data; the pref only seeds the
+	// window before any user entity exists. Resolve it before
+	// creating the system entity so a post-reset re-create doesn't
+	// reintroduce EUR into a non-EUR board.
+	const appCurrency = resolveAppCurrency(entities, currencyPref);
+
+	// Ensure balance adjustment system entity exists (may be missing after data reset)
+	if (!entities.some((e) => e.id === BALANCE_ADJUSTMENT_ENTITY_ID)) {
+		const systemEntity = createBalanceAdjustmentEntity(appCurrency);
+		await db.createEntity(systemEntity);
+		entities.push(systemEntity);
 	}
 
-	initializePromise = (async () => {
+	// Filter out orphaned plans that reference non-existent entities
+	const entityIds = new Set(entities.map((e) => e.id));
+	const validPlans = plans.filter((p) => entityIds.has(p.entity_id));
+
+	return {
+		entities,
+		plans: validPlans,
+		transactions: recentTransactions,
+		balanceSeed: buildBalanceSeed(seedGroups, periodStart),
+		recurrenceTemplates,
+		marketValueSnapshots,
+		appCurrency,
+		bubbleGestureMode,
+	};
+}
+
+/**
+ * The store's `initialize` (phase 1 now, phase 2 in the background) and
+ * `whenFullyHydrated` actions, over the promises they share.
+ */
+export function createHydration(
+	set: StoreSet,
+	get: StoreGet
+): Pick<AppState, 'initialize' | 'whenFullyHydrated'> {
+	// The run in flight, shared by overlapping `initialize` calls.
+	let initializing: Promise<void> | null = null;
+	// Phase 2 + the startup recurrence backfill of the latest run.
+	let fullHydration: Promise<void> | null = null;
+
+	const runInitialize = async (): Promise<void> => {
 		// Clear both synchronously, before the first await, so a
 		// re-initialize (e.g. replaceAllData's reset-then-rehydrate flow)
 		// never leaves `isFullyHydrated`/`whenFullyHydrated()` pointing at the
 		// PREVIOUS run between now and phase 1's `set` below — a caller that
 		// reads either in that window must see "hydration is in progress",
 		// not stale prior-run state.
-		fullHydrationPromise = null;
+		fullHydration = null;
 		set({ isLoading: true, isFullyHydrated: false });
 		try {
 			console.info('Hydrating store from database');
-			// Phase 1 loads everything derivation inspects row-by-row
-			// (current period, unconfirmed, series rows) plus (from,to,currency)
-			// sums of the confirmed pre-period rest. The gate opens on this —
-			// balances are exact by linearity — and phase 2 streams the full
-			// table in the background.
-			const periodStart = getPeriodRange(get().currentPeriod).start;
-			const [
-				entities,
-				plans,
-				recentTransactions,
-				seedGroups,
-				recurrenceTemplates,
-				marketValueSnapshots,
-				currencyPref,
-				bubbleGestureMode,
-			] = await Promise.all([
-				db.getAllEntities(),
-				db.getAllPlans(),
-				db.getTransactionsSince(periodStart),
-				db.getBalanceSeedGroups(periodStart),
-				db.getAllTemplatesWithExclusions(),
-				db.getAllMarketValueSnapshots(),
-				getDefaultCurrency(),
-				getBubbleGestureMode(),
-			]);
-			markPerf(
-				'hydrate:phase1',
-				`${recentTransactions.length} rows + ${seedGroups.length} seed groups`
-			);
-
-			// The app currency comes from the row data; the pref only seeds the
-			// window before any user entity exists. Resolve it before
-			// creating the system entity so a post-reset re-create doesn't
-			// reintroduce EUR into a non-EUR board.
-			const appCurrency = resolveAppCurrency(entities, currencyPref);
-
-			// Ensure balance adjustment system entity exists (may be missing after data reset)
-			if (!entities.some((e) => e.id === BALANCE_ADJUSTMENT_ENTITY_ID)) {
-				const systemEntity = createBalanceAdjustmentEntity(appCurrency);
-				await db.createEntity(systemEntity);
-				entities.push(systemEntity);
-			}
-
-			// Filter out orphaned plans that reference non-existent entities
-			const entityIds = new Set(entities.map((e) => e.id));
-			const validPlans = plans.filter((p) => entityIds.has(p.entity_id));
-
-			set({
-				entities,
-				plans: validPlans,
-				transactions: recentTransactions,
-				balanceSeed: buildBalanceSeed(seedGroups, periodStart),
-				recurrenceTemplates,
-				marketValueSnapshots,
-				appCurrency,
-				bubbleGestureMode,
-				isLoading: false,
-				isFullyHydrated: false,
-			});
-
-			// Phase 2 + startup backfill continue past the gate; whenFullyHydrated
-			// exposes completion to the provider's reminder sweep and tests.
-			fullHydrationPromise = completePhase2(set, get);
+			const phase1 = await readPhase1(get().currentPeriod);
+			// No await between this `set`, which opens the gate, and the
+			// assignment: a `whenFullyHydrated()` call in between would resolve
+			// at once, before phase 2 has run.
+			set({ ...phase1, isLoading: false, isFullyHydrated: false });
+			fullHydration = completePhase2(set, get);
 		} catch (error) {
 			console.error('Failed to initialize store:', error);
 			set({ isLoading: false });
 			throw error;
-		} finally {
-			initializePromise = null;
 		}
-	})();
+	};
 
-	return initializePromise;
-}
-
-/** Resolves when phase 2 + startup backfill have finished. */
-export function whenStoreFullyHydrated(): Promise<void> {
-	return fullHydrationPromise ?? Promise.resolve();
+	return {
+		// Reset on settlement, not inside `runInitialize`: a throw before its
+		// first await would run the reset before this assignment, and every
+		// later call would get the rejected promise.
+		initialize: () =>
+			(initializing ??= runInitialize().finally(() => {
+				initializing = null;
+			})),
+		whenFullyHydrated: () => fullHydration ?? Promise.resolve(),
+	};
 }
 
 /** Replace all data atomically — used by CSV import. */

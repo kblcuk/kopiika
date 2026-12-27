@@ -43,7 +43,7 @@ async function seedDb() {
 describe('two-phase initialize', () => {
 	beforeEach(async () => {
 		// Drain any phase-2 hydration a PRIOR test (in this file or
-		// another — `fullHydrationPromise` is a module-level singleton) left
+		// another — every test shares the one `useStore`) left
 		// running in the background before wiping the database out from under
 		// it. Phase 2 pages its read with real idle/frame yields now, so a test
 		// that only awaits `initialize()` (not `whenFullyHydrated()`) leaves
@@ -197,7 +197,7 @@ describe('two-phase initialize', () => {
 
 		// Calling initialize() runs synchronously up to its first internal
 		// `await` (the Promise.all of the phase-1 reads) — so everything before
-		// that point, including the isFullyHydrated/fullHydrationPromise reset,
+		// that point, including the isFullyHydrated/whenFullyHydrated reset,
 		// has already executed by the time this call expression returns. A
 		// caller reading state in this window (e.g. the reset-then-rehydrate
 		// flow in replaceAllData callers) must NOT see the PREVIOUS run's
@@ -207,6 +207,18 @@ describe('two-phase initialize', () => {
 		expect(useStore.getState().whenFullyHydrated()).not.toBe(staleWhenFullyHydrated);
 
 		await second;
+		await useStore.getState().whenFullyHydrated();
+		expect(useStore.getState().isFullyHydrated).toBe(true);
+	});
+
+	test('an initialize that throws before its first read does not poison the next one', async () => {
+		await seedDb();
+		const { currentPeriod } = useStore.getState();
+		useStore.setState({ currentPeriod: null as unknown as string });
+		await expect(useStore.getState().initialize()).rejects.toThrow();
+
+		useStore.setState({ currentPeriod });
+		await useStore.getState().initialize();
 		await useStore.getState().whenFullyHydrated();
 		expect(useStore.getState().isFullyHydrated).toBe(true);
 	});
@@ -234,7 +246,7 @@ describe('two-phase initialize', () => {
 describe('phase-2 guards', () => {
 	beforeEach(async () => {
 		// Drain any phase-2 hydration a PRIOR test (in this file or
-		// another — `fullHydrationPromise` is a module-level singleton) left
+		// another — every test shares the one `useStore`) left
 		// running in the background before wiping the database out from under
 		// it. Phase 2 pages its read with real idle/frame yields now, so a test
 		// that only awaits `initialize()` (not `whenFullyHydrated()`) leaves
