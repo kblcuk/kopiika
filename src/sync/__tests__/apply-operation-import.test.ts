@@ -50,11 +50,10 @@ describe('applyOperation — import.replace_all', () => {
 	});
 
 	test('preserves split_id on restored transactions', async () => {
-		// A CSV restore must not silently un-split a split. This handler has its
-		// own inline insert with an explicit column list; omitting `split_id`
-		// there writes NULL, and migration 0024 cannot recover it (it runs at
-		// schema upgrade, not on import). The bank's single total line would then
-		// come back `new` and default-selected, re-adding a charge already held.
+		// A CSV restore must not silently un-split a split: migration 0024 cannot
+		// recover a lost `split_id` (it runs at schema upgrade, not on import).
+		// The bank's single total line would then come back `new` and
+		// default-selected, re-adding a charge already held.
 		const result = await applyOperation(
 			{
 				kind: 'import.replace_all',
@@ -80,7 +79,7 @@ describe('applyOperation — import.replace_all', () => {
 		expect(all.find((t) => t.id === 'solo')?.split_id ?? null).toBeNull();
 	});
 
-	test('defaults a missing is_confirmed like the other insert sites', async () => {
+	test('defaults a missing is_confirmed by date', async () => {
 		// Explicit values win; a missing flag falls back to `defaultIsConfirmed`,
 		// not a blanket `true` that would confirm a row dated a later day.
 		const nextWeek = Date.now() + 7 * 86_400_000;

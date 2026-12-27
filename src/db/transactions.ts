@@ -254,8 +254,11 @@ export async function getReservationNet(accountId: string, savingId: string): Pr
 	return Math.max(0, Number(row?.net ?? 0));
 }
 
-/** Returns the persisted rows, including stamped timestamps. */
-function insertTransactions(
+/**
+ * The only INSERT into `transactions`. Returns the persisted rows, including
+ * stamped timestamps.
+ */
+export function insertTransactions(
 	tx: DrizzleTx,
 	txns: readonly Transaction[],
 	now: number

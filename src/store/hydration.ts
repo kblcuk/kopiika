@@ -237,9 +237,8 @@ export async function initializeStore(set: StoreSet, get: StoreGet): Promise<voi
 				plans,
 				recentTransactions,
 				seedGroups,
-				rawTemplates,
+				recurrenceTemplates,
 				marketValueSnapshots,
-				exclusionsByTemplate,
 				currencyPref,
 				bubbleGestureMode,
 			] = await Promise.all([
@@ -247,9 +246,8 @@ export async function initializeStore(set: StoreSet, get: StoreGet): Promise<voi
 				db.getAllPlans(),
 				db.getTransactionsSince(periodStart),
 				db.getBalanceSeedGroups(periodStart),
-				db.getAllRecurrenceTemplates(),
+				db.getAllTemplatesWithExclusions(),
 				db.getAllMarketValueSnapshots(),
-				db.getAllExclusionsByTemplate(),
 				getDefaultCurrency(),
 				getBubbleGestureMode(),
 			]);
@@ -257,13 +255,6 @@ export async function initializeStore(set: StoreSet, get: StoreGet): Promise<voi
 				'hydrate:phase1',
 				`${recentTransactions.length} rows + ${seedGroups.length} seed groups`
 			);
-			// Attach exclusions from the normalized table. Templates
-			// without any exclusions get an empty array so consumers never
-			// need to null-check.
-			const recurrenceTemplates: RecurrenceTemplate[] = rawTemplates.map((t) => ({
-				...t,
-				exclusions: exclusionsByTemplate.get(t.id) ?? [],
-			}));
 
 			// The app currency comes from the row data; the pref only seeds the
 			// window before any user entity exists. Resolve it before

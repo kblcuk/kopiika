@@ -36,7 +36,6 @@ Offline-first, local-first personal finance tracker. Expo/React Native, TypeScri
 - Combining `removeClippedSubviews` with per-row `GestureDetector` taps kills taps after scrolling — Jest can't catch it (RNGH is mocked). Keep it `false` on interactive lists (`app/(tabs)/history.tsx`).
 - `router.replace()` from a root `_layout.tsx` effect is silently dropped on iOS — render `<Redirect>` from a child layout instead.
 - The agent shell (zsh) command-substitutes backticks inside double-quoted `git commit -m` messages, silently dropping words. Use `git commit -F - <<'EOF'` (quoted delimiter), verify with `git log -1`.
-- Transactions have four insert sites; the one inside `import.replace_all` in `src/sync/apply-operation.ts` is easy to miss and silently NULLs a new column on CSV restore.
 - Native iOS builds: never `rm -rf ios/build` (breaks arm64 simulator builds — use `expo prebuild --clean`); Release `xcodebuild` also reuses a stale `main.jsbundle`, same fix.
 - Detox: scroll-then-tap on a virtualized list races RN's render with sync disabled suite-wide — scope `device.enableSynchronization()` tightly around the scroll+tap, not globally.
 - `useAnimatedStyle` must return the same style keys on every branch — a dropped key is never reset, and Jest's Reanimated mock won't catch it.

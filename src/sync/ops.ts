@@ -1,3 +1,4 @@
+import type { AllData } from '@/src/db';
 import type { Entity, Transaction, Plan, MarketValueSnapshot } from '@/src/types';
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 
@@ -61,14 +62,7 @@ export type Op =
 	  }
 	| { kind: 'market_value.delete'; id: string }
 	| { kind: 'market_value.delete_all'; entityId: string }
-	| {
-			kind: 'import.replace_all';
-			entities: Entity[];
-			plans: Plan[];
-			transactions: Transaction[];
-			recurrenceTemplates: RecurrenceTemplate[];
-			marketValueSnapshots: MarketValueSnapshot[];
-	  }
+	| ({ kind: 'import.replace_all' } & AllData)
 	| { kind: 'currency.set_all'; currency: string };
 
 export type OpResult =
@@ -110,18 +104,5 @@ export type OpResult =
 	| { kind: 'market_value.update'; updated: MarketValueSnapshot | null }
 	| { kind: 'market_value.delete' }
 	| { kind: 'market_value.delete_all' }
-	| {
-			kind: 'import.replace_all';
-			entities: Entity[];
-			plans: Plan[];
-			transactions: Transaction[];
-			recurrenceTemplates: RecurrenceTemplate[];
-			marketValueSnapshots: MarketValueSnapshot[];
-	  }
-	| {
-			kind: 'currency.set_all';
-			entities: Entity[];
-			transactions: Transaction[];
-			recurrenceTemplates: RecurrenceTemplate[];
-			marketValueSnapshots: MarketValueSnapshot[];
-	  };
+	| ({ kind: 'import.replace_all' } & AllData)
+	| ({ kind: 'currency.set_all' } & AllData);

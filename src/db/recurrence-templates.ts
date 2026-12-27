@@ -3,6 +3,7 @@ import type { Transaction } from '@/src/types';
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import { getDrizzleDb } from './drizzle-client';
 import { recurrenceTemplates, transactions } from './drizzle-schema';
+import { getAllExclusionsByTemplate } from './recurrence-exclusions';
 import { toRecurrenceTemplateRow } from './row-builders';
 
 /**
@@ -29,6 +30,19 @@ export async function getAllRecurrenceTemplates(): Promise<RecurrenceTemplate[]>
 		.select()
 		.from(recurrenceTemplates)
 		.where(eq(recurrenceTemplates.is_deleted, false));
+}
+
+/**
+ * Active templates as the store holds them. `getAllRecurrenceTemplates` alone
+ * lacks `exclusions`, so putting its rows into the store clears every exclusion.
+ * Templates without any get an empty array.
+ */
+export async function getAllTemplatesWithExclusions(): Promise<RecurrenceTemplate[]> {
+	const [templates, exclusionsByTemplate] = await Promise.all([
+		getAllRecurrenceTemplates(),
+		getAllExclusionsByTemplate(),
+	]);
+	return templates.map((t) => ({ ...t, exclusions: exclusionsByTemplate.get(t.id) ?? [] }));
 }
 
 export async function getRecurrenceTemplateById(id: string): Promise<RecurrenceTemplate | null> {
