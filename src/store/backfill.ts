@@ -23,8 +23,7 @@ let lastBackfillCivilDate: string | null = null;
 
 // Every writer of recurrence occurrences runs on this one chain: two writers
 // that read the store before either has written compute the same deterministic
-// occurrence ids, and the second batch-create dies on the primary key. Most
-// entries are dispatched with `void`, so that rejection would go unhandled.
+// occurrence ids, and the second batch-create dies on the primary key.
 let backfillChain: Promise<void> = Promise.resolve();
 
 /**
@@ -215,6 +214,7 @@ export async function backfillImportedRecurrences(
  * end-of-today, no future phantom rows are written (future occurrences are
  * derived on demand). Throttled to once per civil day (the shortest
  * recurrence period) so an app foreground bounce doesn't thrash the DB.
+ * Never throws: its callers are event handlers with nowhere to report to.
  */
 export async function backfillRecurringIfStale(get: StoreGet, set: StoreSet): Promise<void> {
 	// Phase-1 state lacks pre-period occurrence rows; running the
@@ -227,18 +227,24 @@ export async function backfillRecurringIfStale(get: StoreGet, set: StoreSet): Pr
 	return serializeWithBackfills(async () => {
 		const today = toCivilDate(Date.now());
 		if (lastBackfillCivilDate === today) return;
-		const state = get();
-		await backfillRecurrences(
-			state.recurrenceTemplates,
-			state.transactions,
-			state.entities,
-			set
-		);
-		lastBackfillCivilDate = today;
-		// The civil day rolled over: yesterday's upcoming occurrences are
-		// now due and materialized, so they must drop out of the pending
-		// reminder set — and, being unconfirmed and due, they also raise
-		// the badge count.
-		await syncNotificationSurfaces(get);
+		try {
+			const state = get();
+			await backfillRecurrences(
+				state.recurrenceTemplates,
+				state.transactions,
+				state.entities,
+				set
+			);
+			lastBackfillCivilDate = today;
+			// The civil day rolled over: yesterday's upcoming occurrences are
+			// now due and materialized, so they must drop out of the pending
+			// reminder set — and, being unconfirmed and due, they also raise
+			// the badge count.
+			await syncNotificationSurfaces(get);
+		} catch (e) {
+			// The throttle stays unstamped, so the next foreground or midnight
+			// run retries.
+			console.warn('Failed to backfill recurring transactions', e);
+		}
 	});
 }

@@ -106,6 +106,29 @@ describe('Store Data Integrity', () => {
 			expect(useStore.getState().transactions.length).toBe(afterFirst);
 		});
 
+		test('a failed run logs instead of rejecting, and the next run the same day retries', async () => {
+			const template = await seedTemplate();
+			const failure = new Error('disk I/O error');
+			const batchSpy = spyOn(db, 'createTransactionBatch').mockRejectedValueOnce(failure);
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				await useStore.getState().backfillRecurringIfStale();
+				expect(warnSpy).toHaveBeenCalledWith(
+					'Failed to backfill recurring transactions',
+					failure
+				);
+				expect(await db.getTransactionsBySeriesId(template.id)).toHaveLength(0);
+
+				await useStore.getState().backfillRecurringIfStale();
+				const todayId = `${template.id}:${toCivilDate(Date.now())}`;
+				const rows = await db.getTransactionsBySeriesId(template.id);
+				expect(rows.map((t) => t.id)).toContain(todayId);
+			} finally {
+				warnSpy.mockRestore();
+				batchSpy.mockRestore();
+			}
+		});
+
 		test('backfill runs again after the civil day rolls over, not after a fixed 24h window', async () => {
 			const acc: Entity = {
 				id: 'straddle-acc',
@@ -352,11 +375,15 @@ describe('Store Data Integrity', () => {
 			const dateSpy = spyOn(Date, 'now').mockReturnValue(
 				new Date(2026, 7, 10, 12, 0, 0, 0).getTime()
 			);
+			// A losing run swallows its own collision, so the warning is the only
+			// trace it leaves.
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 			try {
 				await Promise.all([
 					useStore.getState().backfillRecurringIfStale(),
 					useStore.getState().backfillRecurringIfStale(),
 				]);
+				expect(warnSpy).not.toHaveBeenCalled();
 
 				// Aug 8, 9 and 10 — once each, in state and in the database.
 				expect(
@@ -367,6 +394,7 @@ describe('Store Data Integrity', () => {
 				).toEqual(['conc-tmpl:2026-08-08', 'conc-tmpl:2026-08-09', 'conc-tmpl:2026-08-10']);
 				expect(await db.getTransactionsBySeriesId('conc-tmpl')).toHaveLength(3);
 			} finally {
+				warnSpy.mockRestore();
 				dateSpy.mockRestore();
 			}
 		});
