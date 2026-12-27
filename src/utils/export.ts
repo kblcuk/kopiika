@@ -145,7 +145,7 @@ export function buildCombinedCsv(data: CombinedCsvInput): string {
 	].join('\n');
 }
 
-// Export all data to CSV files and share
+// Export all data to one combined CSV file and share it
 export async function exportAllData(
 	entities: Entity[],
 	plans: Plan[],
@@ -159,18 +159,7 @@ export async function exportAllData(
 	const dir = new Directory(Paths.cache, 'exports');
 	if (!dir.exists) dir.create({ intermediates: true });
 
-	// Create CSV files
-	const entitiesFile = new File(dir.uri, `entities-${timestamp}.csv`);
-	const plansFile = new File(dir.uri, `plans-${timestamp}.csv`);
-	const transactionsFile = new File(dir.uri, `transactions-${timestamp}.csv`);
-
-	entitiesFile.writeSync(entitiesToCsv(entities));
-	plansFile.writeSync(plansToCsv(plans));
-	transactionsFile.writeSync(transactionsToCsv(transactions));
-
-	// Share all files (will share them one at a time on iOS)
 	if (await Sharing.isAvailableAsync()) {
-		// Create a combined export for easier sharing
 		const combined = buildCombinedCsv({
 			entities,
 			plans,
