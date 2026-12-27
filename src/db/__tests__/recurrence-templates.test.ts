@@ -116,9 +116,8 @@ describe('recurrence-templates.ts', () => {
 				survivors: ['occ-1', 'occ-2'],
 			},
 		] as const)('$label', async ({ from, retire, template, survivors }) => {
-			expect(await deleteSeriesFuture(['rec-1'], from, retire)).toMatchObject([
-				{ id: 'rec-1', ...template },
-			]);
+			const { templates } = await deleteSeriesFuture(['rec-1'], from, retire);
+			expect(templates).toMatchObject([{ id: 'rec-1', ...template }]);
 			expect(await getAllRecurrenceTemplates()).toHaveLength(template.is_deleted ? 0 : 1);
 			expect(await seriesIds()).toEqual([...survivors]);
 		});
@@ -127,22 +126,31 @@ describe('recurrence-templates.ts', () => {
 			await deleteSeriesFuture(['rec-1'], 9999, 'soft_delete');
 			const deletedAt = (await getRecurrenceTemplateById('rec-1'))!.updated_at;
 
-			expect(await deleteSeriesFuture(['rec-1'], 2500, 'end_date')).toEqual([]);
+			const { templates } = await deleteSeriesFuture(['rec-1'], 2500, 'end_date');
+			expect(templates).toEqual([]);
 			expect(await seriesIds()).toEqual(['occ-1', 'occ-2']);
 			expect(await getRecurrenceTemplateById('rec-1')).toMatchObject({
 				updated_at: deletedAt,
 				end_date: null,
 			});
-			expect(await deleteSeriesFuture(['missing'], 0, 'soft_delete')).toEqual([]);
+			expect(await deleteSeriesFuture(['missing'], 0, 'soft_delete')).toEqual({
+				templates: [],
+				deleted: [],
+			});
 		});
 
 		test('retires several series together', async () => {
 			await createRecurrenceTemplate({ ...baseTemplate, id: 'rec-2' });
 			await createTransactionBatch([{ ...occurrence('occ-4', 3000), series_id: 'rec-2' }]);
 
-			const retired = await deleteSeriesFuture(['rec-1', 'rec-2'], 2500, 'soft_delete');
+			const { templates, deleted } = await deleteSeriesFuture(
+				['rec-1', 'rec-2'],
+				2500,
+				'soft_delete'
+			);
 
-			expect(retired.map((t) => t.id)).toEqual(['rec-1', 'rec-2']);
+			expect(templates.map((t) => t.id)).toEqual(['rec-1', 'rec-2']);
+			expect(deleted.map((t) => t.id)).toEqual(['occ-3', 'occ-4']);
 			expect(await getAllRecurrenceTemplates()).toHaveLength(0);
 			expect(await seriesIds()).toEqual(['occ-1', 'occ-2']);
 			expect(await getTransactionsBySeriesId('rec-2')).toEqual([]);

@@ -10,6 +10,12 @@ import type { RecurrenceTemplate } from '@/src/types/recurrence';
  */
 export type OpSource = 'local' | 'inbound';
 
+/** The series slot that deleting or splitting an occurrence stops backfill from refilling. */
+export interface SeriesExclusion {
+	templateId: string;
+	timestamp: number;
+}
+
 /**
  * In-memory operation union. NOT yet a persisted wire format — only the shape
  * the chokepoint dispatches on. Covers all local mutation kinds:
@@ -20,11 +26,7 @@ export type Op =
 	| { kind: 'transaction.create'; transaction: Transaction }
 	| { kind: 'transaction.batch_create'; transactions: Transaction[] }
 	| { kind: 'transaction.update'; id: string; updates: Omit<Partial<Transaction>, 'id'> }
-	| {
-			kind: 'transaction.delete';
-			id: string;
-			seriesExclusion?: { templateId: string; timestamp: number };
-	  }
+	| { kind: 'transaction.delete'; id: string }
 	| { kind: 'transaction.confirm'; ids: string[] }
 	| { kind: 'entity.create'; entity: Entity }
 	| {
@@ -41,12 +43,7 @@ export type Op =
 			savingEntityId: string;
 			desiredTotalMinor: number;
 	  }
-	| {
-			kind: 'transaction.split';
-			originalId: string;
-			rows: Transaction[];
-			seriesExclusion?: { templateId: string; timestamp: number };
-	  }
+	| { kind: 'transaction.split'; originalId: string; rows: Transaction[] }
 	| { kind: 'recurrence.exclude'; seriesId: string; timestamp: number }
 	| { kind: 'recurrence.create'; template: RecurrenceTemplate }
 	| {
@@ -54,7 +51,7 @@ export type Op =
 			anchorId: string;
 			updates: Omit<Partial<Transaction>, 'id'>;
 	  }
-	| { kind: 'recurrence.delete_future'; seriesId: string; fromTimestamp: number }
+	| { kind: 'recurrence.delete_future'; anchorId: string }
 	| { kind: 'recurrence.deactivate'; seriesIds: string[]; fromTimestamp: number }
 	| { kind: 'market_value.create'; snapshot: MarketValueSnapshot }
 	| {
@@ -78,7 +75,11 @@ export type OpResult =
 	| { kind: 'transaction.create'; created: Transaction }
 	| { kind: 'transaction.batch_create'; created: Transaction[] }
 	| { kind: 'transaction.update'; updated: Transaction | null }
-	| { kind: 'transaction.delete' }
+	| {
+			kind: 'transaction.delete';
+			deleted: Transaction | null;
+			seriesExclusion?: SeriesExclusion;
+	  }
 	| { kind: 'transaction.confirm'; confirmed: Transaction[] }
 	| { kind: 'entity.create'; created: Entity }
 	| { kind: 'entity.update'; updated: Entity }
@@ -86,7 +87,12 @@ export type OpResult =
 	| { kind: 'plan.set'; plan: Plan | null }
 	| { kind: 'plan.delete' }
 	| { kind: 'reservation.set'; created: Transaction | null }
-	| { kind: 'transaction.split'; created: Transaction[] }
+	| {
+			kind: 'transaction.split';
+			original: Transaction | null;
+			created: Transaction[];
+			seriesExclusion?: SeriesExclusion;
+	  }
 	| { kind: 'recurrence.exclude' }
 	| { kind: 'recurrence.create'; created: RecurrenceTemplate }
 	| {
@@ -94,7 +100,11 @@ export type OpResult =
 			template: RecurrenceTemplate | null;
 			transactions: Transaction[];
 	  }
-	| { kind: 'recurrence.delete_future'; template: RecurrenceTemplate | null }
+	| {
+			kind: 'recurrence.delete_future';
+			template: RecurrenceTemplate | null;
+			deleted: Transaction[];
+	  }
 	| { kind: 'recurrence.deactivate'; templates: RecurrenceTemplate[] }
 	| { kind: 'market_value.create'; created: MarketValueSnapshot }
 	| { kind: 'market_value.update'; updated: MarketValueSnapshot | null }

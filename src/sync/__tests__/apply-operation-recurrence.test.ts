@@ -201,14 +201,14 @@ describe('applyOperation — recurrence.delete_future', () => {
 		const result = await applyOperation(
 			{
 				kind: 'recurrence.delete_future',
-				seriesId: past.series_id!,
-				fromTimestamp: anchor.timestamp,
+				anchorId: anchor.id,
 			},
 			'local',
 			{ entities, recurrenceTemplates: [] }
 		);
 
 		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
+		expect(result.deleted.map((t) => t.id)).toEqual(['del-anchor']);
 		expect(result.template?.end_date).toBe(past.timestamp);
 		expect(result.template?.is_deleted).not.toBe(true);
 
@@ -223,8 +223,7 @@ describe('applyOperation — recurrence.delete_future', () => {
 		const result = await applyOperation(
 			{
 				kind: 'recurrence.delete_future',
-				seriesId: past.series_id!,
-				fromTimestamp: past.timestamp,
+				anchorId: past.id,
 			},
 			'local',
 			{ entities, recurrenceTemplates: [] }
@@ -233,6 +232,21 @@ describe('applyOperation — recurrence.delete_future', () => {
 		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
 		expect(result.template?.is_deleted).toBe(true);
 		expect(await db.getAllTransactions()).toHaveLength(0);
+	});
+
+	test('deletes nothing when the anchor is unknown', async () => {
+		const entities = await seedEntities();
+		await db.createTransaction(makeTx({ id: 'bystander' }));
+
+		const result = await applyOperation(
+			{ kind: 'recurrence.delete_future', anchorId: 'missing' },
+			'local',
+			{ entities, recurrenceTemplates: [] }
+		);
+
+		if (result.kind !== 'recurrence.delete_future') throw new Error('wrong kind');
+		expect(result.deleted).toEqual([]);
+		expect(await db.getAllTransactions()).toHaveLength(1);
 	});
 });
 

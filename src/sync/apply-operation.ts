@@ -11,7 +11,8 @@ import { defaultIsConfirmed } from '@/src/utils/transaction-builder';
 import { BALANCE_ADJUSTMENT_ENTITY_ID } from '@/src/constants/system-entities';
 import { isEntityActive } from '@/src/utils/entity-display';
 import { generateId } from '@/src/utils/ids';
-import type { Op, OpResult, OpSource } from './ops';
+import { civilDateToTimestamp, occurrenceSlotCivilDate } from '@/src/utils/recurrence';
+import type { Op, OpResult, OpSource, SeriesExclusion } from './ops';
 
 /**
  * Read-only snapshot the chokepoint validates against. For `local` ops this is
@@ -25,6 +26,23 @@ import type { Op, OpResult, OpSource } from './ops';
 export interface ApplyContext {
 	entities: Entity[];
 	recurrenceTemplates: RecurrenceTemplate[];
+}
+
+/**
+ * The exclusion to record when a materialized occurrence is deleted or split.
+ * Keyed to the occurrence's SLOT (read from its deterministic id), not its
+ * timestamp: the user can move an occurrence to another date, and excluding that
+ * date would let `backfillRecurrences` resurrect the original slot. Random-id
+ * rows carry no slot, so they fall back to their timestamp. Exclusions match by
+ * civil date, so the time of day is irrelevant.
+ */
+function seriesExclusionFor(row: Transaction): SeriesExclusion | undefined {
+	if (!row.series_id) return undefined;
+	const slot = occurrenceSlotCivilDate(row.id, row.series_id);
+	return {
+		templateId: row.series_id,
+		timestamp: slot ? civilDateToTimestamp(slot) : row.timestamp,
+	};
 }
 
 /**
@@ -75,11 +93,14 @@ export async function applyOperation(
 			return { kind: 'transaction.update', updated };
 		}
 		case 'transaction.delete': {
-			await db.deleteTransaction(
-				op.id,
-				op.seriesExclusion ? { seriesExclusion: op.seriesExclusion } : undefined
-			);
-			return { kind: 'transaction.delete' };
+			const deleted = await db.getTransactionById(op.id);
+			if (!deleted) {
+				console.warn(`applyOperation: cannot delete unknown transaction: ${op.id}`);
+				return { kind: 'transaction.delete', deleted: null };
+			}
+			const seriesExclusion = seriesExclusionFor(deleted);
+			await db.deleteTransaction(op.id, { seriesExclusion });
+			return { kind: 'transaction.delete', deleted, seriesExclusion };
 		}
 		case 'transaction.confirm': {
 			const confirmed = await db.confirmTransactionsBatch(op.ids);
@@ -154,6 +175,11 @@ export async function applyOperation(
 			return { kind: 'reservation.set', created };
 		}
 		case 'transaction.split': {
+			const original = await db.getTransactionById(op.originalId);
+			if (!original) {
+				console.warn(`applyOperation: cannot split unknown transaction: ${op.originalId}`);
+				return { kind: 'transaction.split', original: null, created: [] };
+			}
 			const prepared: Transaction[] = op.rows.map((tx) => {
 				ensureValid(validateTransaction(tx, ctx.entities));
 				return {
@@ -163,10 +189,11 @@ export async function applyOperation(
 					is_confirmed: tx.is_confirmed ?? defaultIsConfirmed(tx.timestamp),
 				};
 			});
+			const seriesExclusion = seriesExclusionFor(original);
 			const created = await db.replaceTransactionAtomic(op.originalId, prepared, {
-				seriesExclusion: op.seriesExclusion,
+				seriesExclusion,
 			});
-			return { kind: 'transaction.split', created };
+			return { kind: 'transaction.split', original, created, seriesExclusion };
 		}
 		case 'recurrence.exclude': {
 			await db.addExclusion(op.seriesId, op.timestamp);
@@ -191,15 +218,23 @@ export async function applyOperation(
 		}
 		case 'recurrence.update_future': {
 			const anchor = await db.getTransactionById(op.anchorId);
-			if (!anchor?.series_id) {
+			if (!anchor) {
 				console.warn(
-					`applyOperation: cannot scope-update unknown or non-series transaction: ${op.anchorId}`
+					`applyOperation: cannot scope-update unknown transaction: ${op.anchorId}`
 				);
 				return { kind: 'recurrence.update_future', template: null, transactions: [] };
 			}
 			ensureValid(validateUpdate(anchor, op.updates, ctx.entities));
 
 			const seriesId = anchor.series_id;
+			if (!seriesId) {
+				const updated = await db.updateTransaction(anchor.id, op.updates);
+				return {
+					kind: 'recurrence.update_future',
+					template: null,
+					transactions: updated ? [updated] : [],
+				};
+			}
 
 			// `series_id` has no FK, so an occurrence can outlive its template (e.g. an
 			// import dropped it). Update the template only when it still exists, but
@@ -232,15 +267,25 @@ export async function applyOperation(
 			return { kind: 'recurrence.update_future', template, transactions };
 		}
 		case 'recurrence.delete_future': {
-			const [template = null] = await db.deleteSeriesFuture(
-				[op.seriesId],
-				op.fromTimestamp,
-				'end_date'
-			);
-			return { kind: 'recurrence.delete_future', template };
+			const anchor = await db.getTransactionById(op.anchorId);
+			if (!anchor) {
+				console.warn(
+					`applyOperation: cannot scope-delete unknown transaction: ${op.anchorId}`
+				);
+				return { kind: 'recurrence.delete_future', template: null, deleted: [] };
+			}
+			if (!anchor.series_id) {
+				await db.deleteTransaction(anchor.id);
+				return { kind: 'recurrence.delete_future', template: null, deleted: [anchor] };
+			}
+			const {
+				templates: [template = null],
+				deleted,
+			} = await db.deleteSeriesFuture([anchor.series_id], anchor.timestamp, 'end_date');
+			return { kind: 'recurrence.delete_future', template, deleted };
 		}
 		case 'recurrence.deactivate': {
-			const templates = await db.deleteSeriesFuture(
+			const { templates } = await db.deleteSeriesFuture(
 				op.seriesIds,
 				op.fromTimestamp,
 				'soft_delete'

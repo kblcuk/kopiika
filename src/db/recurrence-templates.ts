@@ -1,4 +1,5 @@
 import { eq, and, or, gte, lt, max } from 'drizzle-orm';
+import type { Transaction } from '@/src/types';
 import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import { getDrizzleDb } from './drizzle-client';
 import { recurrenceTemplates, transactions } from './drizzle-schema';
@@ -102,25 +103,30 @@ export async function updateRecurrenceTemplate(
  * - `'soft_delete'` (recurrence.deactivate): soft-delete unconditionally.
  *
  * The `is_deleted = false` guard lives in the UPDATE itself, so a missing or
- * already-deleted template is left out of the result and keeps its `updated_at`.
+ * already-deleted template is left out of `templates` and keeps its `updated_at`.
  */
 export async function deleteSeriesFuture(
 	seriesIds: readonly string[],
 	fromTimestamp: number,
 	retire: 'end_date' | 'soft_delete'
-): Promise<RecurrenceTemplate[]> {
+): Promise<{ templates: RecurrenceTemplate[]; deleted: Transaction[] }> {
 	const db = await getDrizzleDb();
 	return db.transaction((tx) => {
-		const retired: RecurrenceTemplate[] = [];
+		const templates: RecurrenceTemplate[] = [];
+		const deleted: Transaction[] = [];
 		for (const seriesId of seriesIds) {
-			tx.delete(transactions)
-				.where(
-					and(
-						eq(transactions.series_id, seriesId),
-						gte(transactions.timestamp, fromTimestamp)
+			deleted.push(
+				...tx
+					.delete(transactions)
+					.where(
+						and(
+							eq(transactions.series_id, seriesId),
+							gte(transactions.timestamp, fromTimestamp)
+						)
 					)
-				)
-				.run();
+					.returning()
+					.all()
+			);
 
 			const lastSurvivor =
 				retire === 'end_date'
@@ -149,9 +155,9 @@ export async function deleteSeriesFuture(
 				)
 				.returning()
 				.all();
-			if (row) retired.push(row);
+			if (row) templates.push(row);
 		}
-		return retired;
+		return { templates, deleted };
 	});
 }
 

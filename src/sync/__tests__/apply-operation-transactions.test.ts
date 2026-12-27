@@ -2,9 +2,23 @@ import { describe, expect, test, beforeEach } from 'bun:test';
 import { resetDrizzleDb } from '@/src/db/drizzle-client';
 import * as db from '@/src/db';
 import { buildRecurringTemplate } from '@/src/utils/transaction-builder';
+import { civilDateToTimestamp, occurrenceId } from '@/src/utils/recurrence';
 import { applyOperation } from '../apply-operation';
 import { seedEntities, makeTx } from './apply-operation-fixtures';
 import { TransactionValidationError } from '@/src/utils/transaction-validation';
+
+async function seedTemplate() {
+	return db.createRecurrenceTemplate(
+		buildRecurringTemplate({
+			from_entity_id: 'acc-1',
+			to_entity_id: 'cat-1',
+			amount_minor: 500,
+			currency: 'USD',
+			timestamp: 1700000000000,
+			rule: { type: 'monthly' },
+		})
+	);
+}
 
 describe('applyOperation — transaction.create', () => {
 	beforeEach(() => {
@@ -177,45 +191,44 @@ describe('applyOperation — transaction.delete', () => {
 		expect(all.find((t) => t.id === created.id)).toBeUndefined();
 	});
 
-	test('records a seriesExclusion when the op carries one', async () => {
+	// The user can move an occurrence to another date; excluding that date instead
+	// of the generated slot lets backfill resurrect the occurrence.
+	test('excludes the slot of a date-edited series row, not its current date', async () => {
 		const entities = await seedEntities();
-
-		// Create a recurrence template so the FK constraint in deleteTransaction is satisfied.
-		const template = buildRecurringTemplate({
-			from_entity_id: 'acc-1',
-			to_entity_id: 'cat-1',
-			amount_minor: 500,
-			currency: 'USD',
-			timestamp: 1700000000000,
-			rule: { type: 'monthly' },
-		});
-		await db.createRecurrenceTemplate(template);
-
-		// Create a transaction that belongs to the series.
-		const tx = makeTx({ id: 'tx-series-1', series_id: template.id });
-		const created = await db.createTransaction(tx);
-
-		const exclusionTs = created.timestamp;
+		const template = await seedTemplate();
+		await db.createTransaction(
+			makeTx({
+				id: occurrenceId(template.id, '2023-11-14'),
+				series_id: template.id,
+				timestamp: civilDateToTimestamp('2023-11-20'),
+			})
+		);
 
 		const result = await applyOperation(
-			{
-				kind: 'transaction.delete',
-				id: created.id,
-				seriesExclusion: { templateId: template.id, timestamp: exclusionTs },
-			},
+			{ kind: 'transaction.delete', id: occurrenceId(template.id, '2023-11-14') },
 			'local',
 			{ entities, recurrenceTemplates: [] }
 		);
 
-		expect(result.kind).toBe('transaction.delete');
+		if (result.kind !== 'transaction.delete') throw new Error('wrong kind');
+		const slot = civilDateToTimestamp('2023-11-14');
+		expect(result.seriesExclusion).toEqual({ templateId: template.id, timestamp: slot });
+		expect(await db.getExclusionsForTemplate(template.id)).toEqual([slot]);
+		expect(await db.getAllTransactions()).toEqual([]);
+	});
 
-		// Transaction row must be gone.
-		const all = await db.getAllTransactions();
-		expect(all.find((t) => t.id === created.id)).toBeUndefined();
+	test('returns deleted:null when the transaction is unknown', async () => {
+		const result = await applyOperation(
+			{ kind: 'transaction.delete', id: 'missing' },
+			'local',
+			{
+				entities: [],
+				recurrenceTemplates: [],
+			}
+		);
 
-		// Exclusion row must have been recorded.
-		const exclusions = await db.getExclusionsForTemplate(template.id);
-		expect(exclusions).toContain(exclusionTs);
+		if (result.kind !== 'transaction.delete') throw new Error('wrong kind');
+		expect(result.deleted).toBeNull();
 	});
 });
 
@@ -249,17 +262,9 @@ describe('applyOperation — transaction.split', () => {
 		expect(all.filter((t) => t.id === 'split-a' || t.id === 'split-b')).toHaveLength(2);
 	});
 
-	test('strips series_id from split children', async () => {
+	test('strips series_id from split children and excludes the original occurrence', async () => {
 		const entities = await seedEntities();
-		const template = buildRecurringTemplate({
-			from_entity_id: 'acc-1',
-			to_entity_id: 'cat-1',
-			amount_minor: 500,
-			currency: 'USD',
-			timestamp: 1700000000000,
-			rule: { type: 'monthly' },
-		});
-		await db.createRecurrenceTemplate(template);
+		const template = await seedTemplate();
 		const original = await db.createTransaction(
 			makeTx({ id: 'split-rec', series_id: template.id })
 		);
@@ -269,7 +274,6 @@ describe('applyOperation — transaction.split', () => {
 				kind: 'transaction.split',
 				originalId: 'split-rec',
 				rows: [makeTx({ id: 'split-c', series_id: template.id })],
-				seriesExclusion: { templateId: template.id, timestamp: original.timestamp },
 			},
 			'local',
 			{ entities, recurrenceTemplates: [] }
@@ -304,6 +308,20 @@ describe('applyOperation — transaction.split', () => {
 		const all = await db.getAllTransactions();
 		expect(all.find((t) => t.id === 'split-bad')).toBeDefined();
 		expect(all.find((t) => t.id === 'split-x')).toBeUndefined();
+	});
+
+	test('inserts nothing when the original is unknown', async () => {
+		const entities = await seedEntities();
+
+		const result = await applyOperation(
+			{ kind: 'transaction.split', originalId: 'missing', rows: [makeTx({ id: 'stray' })] },
+			'local',
+			{ entities, recurrenceTemplates: [] }
+		);
+
+		if (result.kind !== 'transaction.split') throw new Error('wrong kind');
+		expect(result.original).toBeNull();
+		expect(await db.getAllTransactions()).toEqual([]);
 	});
 
 	test('preserves split_id on split children', async () => {

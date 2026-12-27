@@ -43,6 +43,11 @@ describe('reminder cancellation follows the DB write', () => {
 
 	const actions = [
 		{
+			name: 'deleteTransaction',
+			run: () => useStore.getState().deleteTransaction('due-b'),
+			cancelled: ['notif-due-b'],
+		},
+		{
 			name: "deleteTransactionWithScope 'single'",
 			run: () => useStore.getState().deleteTransactionWithScope('due-b', 'single'),
 			cancelled: ['notif-due-b'],

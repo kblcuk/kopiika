@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 import { useMemo } from 'react';
 import type { Transaction } from '@/src/types';
+import type { RecurrenceTemplate } from '@/src/types/recurrence';
 import { getCurrentPeriod } from '@/src/types';
 import * as db from '@/src/db';
-import { civilDateToTimestamp, occurrenceSlotCivilDate } from '@/src/utils/recurrence';
 import { isDue } from '@/src/utils/due';
 import { buildRecurringTemplate, buildTransaction } from '@/src/utils/transaction-builder';
 import { applyOperation } from '@/src/sync/apply-operation';
+import type { SeriesExclusion } from '@/src/sync/ops';
 import { DEFAULT_CURRENCY } from '@/src/utils/format';
-import { requestPermission, cancelNotification } from '@/src/services/notifications';
+import { requestPermission } from '@/src/services/notifications';
 import {
 	getRemindersEnabled,
 	getHasRequestedPermission,
@@ -31,22 +32,18 @@ import { initializeStore, replaceStoreData, whenStoreFullyHydrated } from './hyd
 export { getUnconfirmedCount };
 export { _resetBackfillThrottleForTests } from './backfill';
 
-/**
- * The timestamp to record a series exclusion under when a materialized
- * occurrence is deleted or split. Keyed to the occurrence's SLOT (read from its
- * deterministic id) rather than its current timestamp, so an occurrence whose
- * date the user edited still excludes the slot it was generated for. Without
- * this, deleting a date-edited occurrence records the exclusion against the
- * dragged date and `backfillRecurrences` resurrects the original slot on the
- * next launch. Legacy random-id rows fall back to their timestamp (their slot is
- * only knowable that way). Exclusions match by civil date, so the exact
- * time-of-day of the returned timestamp is irrelevant.
- */
-function seriesExclusionTimestamp(transaction: Transaction): number {
-	const seriesId = transaction.series_id;
-	if (!seriesId) return transaction.timestamp;
-	const slot = occurrenceSlotCivilDate(transaction.id, seriesId);
-	return slot ? civilDateToTimestamp(slot) : transaction.timestamp;
+/** Mirrors an exclusion the DB recorded; idempotent like its INSERT OR IGNORE. */
+function withExclusion(
+	templates: RecurrenceTemplate[],
+	exclusion: SeriesExclusion | undefined
+): RecurrenceTemplate[] {
+	if (!exclusion) return templates;
+	return templates.map((t) => {
+		if (t.id !== exclusion.templateId) return t;
+		const existing = t.exclusions ?? [];
+		if (existing.includes(exclusion.timestamp)) return t;
+		return { ...t, exclusions: [...existing, exclusion.timestamp] };
+	});
 }
 
 export const useStore = create<AppState>((set, get) => {
@@ -296,11 +293,9 @@ export const useStore = create<AppState>((set, get) => {
 			);
 			if (result.kind !== 'recurrence.exclude') return;
 			set((state) => ({
-				recurrenceTemplates: state.recurrenceTemplates.map((t) => {
-					if (t.id !== seriesId) return t;
-					const existing = t.exclusions ?? [];
-					if (existing.includes(exclusionTs)) return t;
-					return { ...t, exclusions: [...existing, exclusionTs] };
+				recurrenceTemplates: withExclusion(state.recurrenceTemplates, {
+					templateId: seriesId,
+					timestamp: exclusionTs,
 				}),
 			}));
 			// The excluded occurrence was (by definition) still upcoming, so it was
@@ -346,74 +341,53 @@ export const useStore = create<AppState>((set, get) => {
 		},
 
 		deleteTransaction: async (id) => {
-			const transaction = get().transactions.find((t) => t.id === id);
-			// Side effect — local only by construction.
-			if (transaction?.notification_id) {
-				try {
-					await cancelNotification(transaction.notification_id);
-				} catch (e) {
-					console.warn('Failed to cancel notification', e);
-				}
-			}
-			await applyOperation({ kind: 'transaction.delete', id }, 'local', buildApplyContext());
+			const result = await applyOperation(
+				{ kind: 'transaction.delete', id },
+				'local',
+				buildApplyContext()
+			);
+			if (result.kind !== 'transaction.delete') return;
 			set((state) => ({
 				transactions: state.transactions.filter((t) => t.id !== id),
+				recurrenceTemplates: withExclusion(
+					state.recurrenceTemplates,
+					result.seriesExclusion
+				),
 			}));
+			// Side effect, local only by construction. Only after the commit: a
+			// rolled-back delete keeps the row, and it keeps its reminder.
+			if (result.deleted) await cancelNotifications([result.deleted]);
 			// Deleting a due unconfirmed row lowers the count.
 			await syncNotificationSurfaces(get);
 		},
 
 		replaceTransactionWithSplit: async (originalId, rows) => {
-			const state = get();
-			const original = state.transactions.find((t) => t.id === originalId);
-			if (!original) {
-				console.warn(`Cannot split non-existent transaction: ${originalId}`);
-				return;
-			}
 			if (rows.length === 0) {
 				console.warn('replaceTransactionWithSplit called with no rows; aborting');
 				return;
 			}
 
-			const seriesExclusion = original.series_id
-				? {
-						templateId: original.series_id,
-						timestamp: seriesExclusionTimestamp(original),
-					}
-				: undefined;
-
 			const result = await applyOperation(
-				{ kind: 'transaction.split', originalId, rows, seriesExclusion },
+				{ kind: 'transaction.split', originalId, rows },
 				'local',
 				buildApplyContext()
 			);
-			if (result.kind !== 'transaction.split') return;
-			const stamped = result.created;
+			if (result.kind !== 'transaction.split' || !result.original) return;
 
-			set((s) => {
-				const transactionsNext = [
-					...stamped,
-					...s.transactions.filter((t) => t.id !== originalId),
-				];
-				let recurrenceTemplatesNext = s.recurrenceTemplates;
-				if (seriesExclusion) {
-					recurrenceTemplatesNext = s.recurrenceTemplates.map((t) => {
-						if (t.id !== seriesExclusion.templateId) return t;
-						const existing = t.exclusions ?? [];
-						// Idempotent merge — mirrors the DB's INSERT OR IGNORE.
-						if (existing.includes(seriesExclusion.timestamp)) return t;
-						return { ...t, exclusions: [...existing, seriesExclusion.timestamp] };
-					});
-				}
-				return {
-					transactions: transactionsNext,
-					recurrenceTemplates: recurrenceTemplatesNext,
-				};
-			});
+			set((state) => ({
+				transactions: [
+					...result.created,
+					...state.transactions.filter((t) => t.id !== originalId),
+				],
+				recurrenceTemplates: withExclusion(
+					state.recurrenceTemplates,
+					result.seriesExclusion
+				),
+			}));
 
 			// Side effect, local only by construction; after the commit. A rolled-back
 			// split keeps the original, and it keeps its reminder.
-			await cancelNotifications([original]);
+			await cancelNotifications([result.original]);
 			// One due unconfirmed row leaves and N rows arrive, each with its own
 			// date and confirmation state — the count rarely survives a split.
 			await syncNotificationSurfaces(get);
@@ -474,11 +448,7 @@ export const useStore = create<AppState>((set, get) => {
 		backfillRecurringIfStale: () => backfillRecurringIfStale(get, set),
 
 		updateTransactionWithScope: async (id, updates, scope) => {
-			const state = get();
-			const transaction = state.transactions.find((t) => t.id === id);
-			if (!transaction) return;
-
-			if (scope === 'single' || !transaction.series_id) {
+			if (scope === 'single') {
 				await get().updateTransaction(id, updates);
 				return;
 			}
@@ -509,67 +479,22 @@ export const useStore = create<AppState>((set, get) => {
 		},
 
 		deleteTransactionWithScope: async (id, scope) => {
-			const state = get();
-			const transaction = state.transactions.find((t) => t.id === id);
-			if (!transaction) return;
-
-			if (scope === 'single' || !transaction.series_id) {
-				// For a series row, delete + exclusion-insert happen in a
-				// single SQLite tx inside the op, so a crash between them can't strand
-				// the row (deleted) and the exclusion (missing) — which would let
-				// backfillRecurrences silently resurrect the occurrence on next launch.
-				const seriesExclusion = transaction.series_id
-					? {
-							templateId: transaction.series_id,
-							timestamp: seriesExclusionTimestamp(transaction),
-						}
-					: undefined;
-				await applyOperation(
-					{ kind: 'transaction.delete', id, seriesExclusion },
-					'local',
-					buildApplyContext()
-				);
-				set((state) => ({
-					transactions: state.transactions.filter((t) => t.id !== id),
-					recurrenceTemplates: seriesExclusion
-						? state.recurrenceTemplates.map((t) => {
-								if (t.id !== seriesExclusion.templateId) return t;
-								const existing = t.exclusions ?? [];
-								if (existing.includes(seriesExclusion.timestamp)) return t;
-								return {
-									...t,
-									exclusions: [...existing, seriesExclusion.timestamp],
-								};
-							})
-						: state.recurrenceTemplates,
-				}));
-				// Side effect, local only by construction. Only after the commit: a
-				// rolled-back delete keeps the row, and it keeps its reminder.
-				await cancelNotifications([transaction]);
-				// Deleting a due unconfirmed occurrence lowers the count.
-				await syncNotificationSurfaces(get);
+			if (scope === 'single') {
+				await get().deleteTransaction(id);
 				return;
 			}
 
-			// scope === 'future'
-			const seriesId = transaction.series_id;
-
 			const result = await applyOperation(
-				{
-					kind: 'recurrence.delete_future',
-					seriesId,
-					fromTimestamp: transaction.timestamp,
-				},
+				{ kind: 'recurrence.delete_future', anchorId: id },
 				'local',
 				buildApplyContext()
 			);
 			if (result.kind !== 'recurrence.delete_future') return;
 			const stampedTemplate = result.template;
+			const deletedIds = new Set(result.deleted.map((t) => t.id));
 
 			set((state) => ({
-				transactions: state.transactions.filter(
-					(t) => !(t.series_id === seriesId && t.timestamp >= transaction.timestamp)
-				),
+				transactions: state.transactions.filter((t) => !deletedIds.has(t.id)),
 				recurrenceTemplates: state.recurrenceTemplates.map((t) =>
 					stampedTemplate && t.id === stampedTemplate.id
 						? { ...stampedTemplate, exclusions: t.exclusions ?? [] }
@@ -578,11 +503,7 @@ export const useStore = create<AppState>((set, get) => {
 			}));
 			// Side effect, local only by construction. Only after the commit: a
 			// rolled-back delete keeps the rows, and they keep their reminders.
-			await cancelNotifications(
-				state.transactions.filter(
-					(t) => t.series_id === seriesId && t.timestamp >= transaction.timestamp
-				)
-			);
+			await cancelNotifications(result.deleted);
 			// "Future" is anchored on the tapped row, which can itself be past-due —
 			// so this can drop several unconfirmed due rows at once.
 			await syncNotificationSurfaces(get);
